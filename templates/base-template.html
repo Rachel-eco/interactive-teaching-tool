@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{TOPIC}} - Interactive Teaching Tool</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --panel-bg: #f5f7fa;
+      --text: #1a1a2e;
+      --text-secondary: #4a4a6a;
+      --primary: #2563eb;
+      --primary-light: #93c5fd;
+      --accent: #dc2626;
+      --success: #16a34a;
+      --warning: #f59e0b;
+      --border: #e2e8f0;
+      --shadow: 0 2px 8px rgba(0,0,0,0.1);
+      --radius: 8px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1a1a2e;
+        --panel-bg: #16213e;
+        --text: #e2e8f0;
+        --text-secondary: #a0aec0;
+        --border: #2d3748;
+      }
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC", sans-serif;
+      font-size: 16px;
+      line-height: 1.6;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .app-container {
+      display: grid;
+      grid-template-columns: 1fr 280px;
+      grid-template-rows: auto 1fr auto;
+      gap: 16px;
+      padding: 16px;
+      max-width: 1200px;
+      margin: 0 auto;
+      min-height: 100vh;
+    }
+
+    .header {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 2px solid var(--primary);
+    }
+
+    .header h1 { font-size: 1.5rem; font-weight: 700; }
+
+    .mode-toggle { display: flex; gap: 8px; }
+
+    .mode-btn {
+      padding: 6px 16px;
+      border: 2px solid var(--primary);
+      border-radius: 6px;
+      background: transparent;
+      color: var(--primary);
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .mode-btn.active { background: var(--primary); color: white; }
+    .mode-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .visualization {
+      grid-column: 1;
+      grid-row: 2;
+      background: var(--panel-bg);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 400px;
+      position: relative;
+    }
+
+    .visualization canvas { width: 100%; height: 100%; }
+
+    .controls {
+      grid-column: 2;
+      grid-row: 2;
+      background: var(--panel-bg);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      padding: 16px;
+      overflow-y: auto;
+      max-height: 70vh;
+    }
+
+    .controls h2 {
+      font-size: 1.1rem;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .control-group { margin-bottom: 16px; }
+
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.9rem;
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+
+    .control-value {
+      font-family: "JetBrains Mono", "Fira Code", monospace;
+      font-size: 0.85rem;
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 8px;
+      background: var(--border);
+      border-radius: 4px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 20px;
+      height: 20px;
+      background: var(--primary);
+      border-radius: 50%;
+      cursor: pointer;
+      border: 2px solid white;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      background: var(--primary);
+      border-radius: 50%;
+      cursor: pointer;
+      border: 2px solid white;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+    }
+
+    input[type="range"]:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-group { display: flex; gap: 8px; margin-top: 16px; }
+
+    .btn {
+      flex: 1;
+      padding: 8px 12px;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-secondary { background: var(--border); color: var(--text); }
+    .btn-secondary:hover { background: #cbd5e1; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .explanation {
+      grid-column: 1;
+      grid-row: 3;
+      background: var(--panel-bg);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .explanation h2 { font-size: 1.1rem; margin-bottom: 8px; }
+    .explanation p { color: var(--text-secondary); line-height: 1.7; }
+
+    .step-indicator {
+      display: inline-block;
+      background: var(--primary-light);
+      color: var(--primary);
+      padding: 2px 10px;
+      border-radius: 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .step-nav { display: flex; gap: 8px; margin-top: 12px; }
+
+    .references {
+      grid-column: 2;
+      grid-row: 3;
+      background: var(--panel-bg);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .references h2 { font-size: 1.1rem; margin-bottom: 8px; cursor: pointer; }
+
+    .references-list {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    .references-list a { color: var(--primary); }
+    .references-list .verified { color: var(--success); font-weight: 600; }
+    .references-list .simplified { color: var(--warning); font-weight: 600; }
+
+    .caveat {
+      background: #fef3c7;
+      border-left: 3px solid var(--warning);
+      padding: 8px 12px;
+      margin: 8px 0;
+      border-radius: 0 6px 6px 0;
+      font-size: 0.85rem;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .app-container {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto auto auto auto auto;
+      }
+      .header { grid-column: 1; grid-row: 1; }
+      .visualization { grid-column: 1; grid-row: 2; min-height: 300px; }
+      .controls { grid-column: 1; grid-row: 3; max-height: none; }
+      .explanation { grid-column: 1; grid-row: 4; }
+      .references { grid-column: 1; grid-row: 5; }
+    }
+
+    /* Reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    /* Screen reader only */
+    .sr-only {
+      position: absolute; width: 1px; height: 1px;
+      padding: 0; margin: -1px; overflow: hidden;
+      clip: rect(0,0,0,0); border: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header -->
+    <header class="header">
+      <h1>{{TOPIC}}</h1>
+      <div class="mode-toggle" role="tablist" aria-label="模式切换">
+        <button class="mode-btn active" id="btnTeaching" role="tab" aria-selected="true"
+                onclick="setMode('teaching')">教学模式</button>
+        <button class="mode-btn" id="btnExploration" role="tab" aria-selected="false"
+                onclick="setMode('exploration')">探索模式</button>
+      </div>
+    </header>
+
+    <!-- Main Visualization -->
+    <section class="visualization" aria-label="可视化区域">
+      <canvas id="mainCanvas" aria-label="{{TOPIC}} 可视化图表"></canvas>
+    </section>
+
+    <!-- Controls Panel -->
+    <aside class="controls" aria-label="参数控制面板">
+      <h2>参数调节</h2>
+      <!-- {{CONTROLS}} - Add parameter controls here -->
+      <div class="control-group">
+        <label class="control-label" for="param1">
+          <span>参数名称</span>
+          <span class="control-value" id="param1Value">1.00</span>
+        </label>
+        <input type="range" id="param1" min="0" max="10" step="0.1" value="1"
+               aria-label="参数名称" oninput="updateParam('param1', this.value)">
+      </div>
+
+      <div class="btn-group">
+        <button class="btn btn-primary" id="btnPlay" aria-label="播放/暂停" onclick="togglePlay()">▶ 播放</button>
+        <button class="btn btn-secondary" aria-label="重置" onclick="reset()">↺ 重置</button>
+      </div>
+
+      <div class="step-indicator" id="stepIndicator" style="display:none;">第 1 步 / 共 5 步</div>
+      <div class="step-nav" id="stepNav" style="display:none;">
+        <button class="btn btn-secondary" aria-label="上一步" onclick="prevStep()">◀ 上一步</button>
+        <button class="btn btn-primary" aria-label="下一步" onclick="nextStep()">下一步 ▶</button>
+      </div>
+    </aside>
+
+    <!-- Explanation Panel -->
+    <section class="explanation" aria-label="说明面板">
+      <h2 id="explanationTitle">教学说明</h2>
+      <div id="explanationText">
+        <p>欢迎使用交互式演示工具。使用教学模式进行引导式学习，或切换到探索模式自由调节参数。</p>
+      </div>
+    </section>
+
+    <!-- References Panel -->
+    <aside class="references" aria-label="知识来源">
+      <h2 onclick="toggleReferences()">参考文献 ▾</h2>
+      <div class="references-list" id="referencesList">
+        <!-- {{REFERENCES}} - Add knowledge sources here -->
+      </div>
+    </aside>
+  </div>
+
+  <p class="sr-only" aria-live="polite" id="srStatus">交互式教学工具已加载。</p>
+
+  <script>
+  (function() {
+    'use strict';
+
+    // ============================================
+    // State Management
+    // ============================================
+    const defaults = { param1: 1.0 };
+    const state = {
+      mode: 'teaching',  // 'teaching' or 'exploration'
+      playing: false,
+      time: 0,
+      currentStep: 0,
+      ...defaults,
+      // {{STATE_PARAMS}} - Add parameters here
+    };
+
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // ============================================
+    // Teaching Mode Steps
+    // ============================================
+    const teachingSteps = [
+      {
+        title: '第1步：入门',
+        explanation: '欢迎使用交互式演示！让我们逐步探索这个概念。',
+        params: { param1: 1.0 },
+      },
+      // {{TEACHING_STEPS}} - Add more steps here
+    ];
+
+    // ============================================
+    // DOM References
+    // ============================================
+    const canvas = document.getElementById('mainCanvas');
+    const ctx = canvas.getContext('2d');
+    const srStatus = document.getElementById('srStatus');
+
+    // ============================================
+    // Mode Management
+    // ============================================
+    window.setMode = function(mode) {
+      state.mode = mode;
+      document.getElementById('btnTeaching').classList.toggle('active', mode === 'teaching');
+      document.getElementById('btnExploration').classList.toggle('active', mode === 'exploration');
+      document.getElementById('btnTeaching').setAttribute('aria-selected', mode === 'teaching');
+      document.getElementById('btnExploration').setAttribute('aria-selected', mode === 'exploration');
+
+      const isTeaching = mode === 'teaching';
+      document.getElementById('stepIndicator').style.display = isTeaching ? 'inline-block' : 'none';
+      document.getElementById('stepNav').style.display = isTeaching ? 'flex' : 'none';
+
+      if (isTeaching) {
+        applyStep(state.currentStep);
+        disableSliders(true);
+      } else {
+        disableSliders(false);
+        updateExplanation();
+      }
+      render();
+      srStatus.textContent = mode === 'teaching' ? '已切换到教学模式' : '已切换到探索模式';
+    };
+
+    function disableSliders(disabled) {
+      document.querySelectorAll('input[type="range"]').forEach(s => {
+        if (s.id !== 'param1' || true) s.disabled = disabled; // {{DISABLE_LOGIC}}
+      });
+    }
+
+    function applyStep(stepIndex) {
+      const step = teachingSteps[stepIndex];
+      if (!step) return;
+      state.currentStep = stepIndex;
+
+      document.getElementById('stepIndicator').textContent =
+        `第 ${stepIndex + 1} 步 / 共 ${teachingSteps.length} 步`;
+      document.getElementById('explanationTitle').textContent = step.title;
+      document.getElementById('explanationText').innerHTML = step.explanation;
+
+      // Set parameters for this step
+      Object.entries(step.params).forEach(([key, value]) => {
+        state[key] = value;
+        const slider = document.getElementById(key);
+        if (slider) slider.value = value;
+        const valueDisplay = document.getElementById(key + 'Value');
+        if (valueDisplay) valueDisplay.textContent = typeof value === 'number' ? value.toFixed(2) : value;
+      });
+
+      // Update step navigation buttons
+      const prevBtn = document.querySelector('[aria-label="上一步"]');
+      const nextBtn = document.querySelector('[aria-label="下一步"]');
+      if (prevBtn) prevBtn.disabled = stepIndex === 0;
+      if (nextBtn) nextBtn.disabled = stepIndex === teachingSteps.length - 1;
+    }
+
+    window.nextStep = function() {
+      if (state.currentStep < teachingSteps.length - 1) {
+        state.currentStep++;
+        applyStep(state.currentStep);
+        render();
+      }
+    };
+
+    window.prevStep = function() {
+      if (state.currentStep > 0) {
+        state.currentStep--;
+        applyStep(state.currentStep);
+        render();
+      }
+    };
+
+    // ============================================
+    // Parameter Updates
+    // ============================================
+    window.updateParam = function(name, value) {
+      state[name] = parseFloat(value);
+      const valueDisplay = document.getElementById(name + 'Value');
+      if (valueDisplay) valueDisplay.textContent = parseFloat(value).toFixed(2);
+      updateExplanation();
+      render();
+    };
+
+    function updateExplanation() {
+      if (state.mode === 'exploration') {
+        document.getElementById('explanationTitle').textContent = '探索说明';
+        // {{DYNAMIC_EXPLANATION}} - Add dynamic explanation logic here
+        document.getElementById('explanationText').innerHTML =
+          '<p>自由调节参数，观察系统行为变化。</p>';
+      }
+    }
+
+    // ============================================
+    // Rendering
+    // ============================================
+    function resizeCanvas() {
+      const dpr = window.devicePixelRatio || 1;
+      const container = canvas.parentElement;
+      canvas.width = container.clientWidth * dpr;
+      canvas.height = container.clientHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function render() {
+      resizeCanvas();
+      const w = canvas.width / (window.devicePixelRatio || 1);
+      const h = canvas.height / (window.devicePixelRatio || 1);
+      ctx.clearRect(0, 0, w, h);
+      // {{RENDER_LOGIC}} - Add rendering logic here
+    }
+
+    // ============================================
+    // Animation Loop (only runs when playing)
+    // ============================================
+    let animationId = null;
+    let lastTimestamp = null;
+
+    function animLoop(timestamp) {
+      if (!state.playing) return;
+
+      if (lastTimestamp !== null) {
+        const dtMs = timestamp - lastTimestamp;
+        state.time += dtMs / 1000;
+      }
+      lastTimestamp = timestamp;
+
+      render();
+
+      if (state.playing) {
+        animationId = requestAnimationFrame(animLoop);
+      }
+    }
+
+    window.togglePlay = function() {
+      state.playing = !state.playing;
+      document.getElementById('btnPlay').textContent = state.playing ? '⏸ 暂停' : '▶ 播放';
+
+      if (state.playing) {
+        lastTimestamp = null;
+        animationId = requestAnimationFrame(animLoop);
+      } else {
+        if (animationId) cancelAnimationFrame(animationId);
+        animationId = null;
+      }
+    };
+
+    window.reset = function() {
+      // Stop animation
+      state.playing = false;
+      if (animationId) cancelAnimationFrame(animationId);
+      animationId = null;
+      lastTimestamp = null;
+      document.getElementById('btnPlay').textContent = '▶ 播放';
+
+      // Reset state
+      state.time = 0;
+      Object.assign(state, { ...defaults });
+
+      if (state.mode === 'teaching') {
+        state.currentStep = 0;
+        applyStep(0);
+      } else {
+        // Sync sliders from defaults
+        Object.entries(defaults).forEach(([key, value]) => {
+          const slider = document.getElementById(key);
+          if (slider) slider.value = value;
+          const valueDisplay = document.getElementById(key + 'Value');
+          if (valueDisplay) valueDisplay.textContent = value.toFixed(2);
+        });
+        updateExplanation();
+      }
+      render();
+    };
+
+    // ============================================
+    // References Toggle
+    // ============================================
+    window.toggleReferences = function() {
+      const list = document.getElementById('referencesList');
+      const title = document.querySelector('.references h2');
+      if (list.style.display === 'none') {
+        list.style.display = 'block';
+        title.textContent = '参考文献 ▾';
+      } else {
+        list.style.display = 'none';
+        title.textContent = '参考文献 ▸';
+      }
+    };
+
+    // ============================================
+    // Resize Handler
+    // ============================================
+    let resizeTimer;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(render, 100);
+    });
+
+    // ============================================
+    // Initialization
+    // ============================================
+    applyStep(0);
+    render();
+
+  })();
+  </script>
+</body>
+</html>

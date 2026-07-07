@@ -1,0 +1,26 @@
+{
+  "skill_name": "interactive-teaching-tool",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "帮我做一个种群动力学交互式教学工具，学生可以调整增长率r和容纳量K，观察逻辑斯蒂增长曲线的变化。要能同时展示指数增长和逻辑斯蒂增长的对比。",
+      "expected_output": "一个自包含的HTML文件，包含：(1)增长率r和容纳量K的滑块控件；(2)逻辑斯蒂增长和指数增长的动态曲线对比；(3)Teaching Mode和Exploration Mode切换；(4)知识来源标注（引用生态学教材）；(5)动态解释面板说明当前参数下的生态学意义",
+      "check_keywords": ["slider-r", "slider-K", "exponential", "logistic", "teaching", "exploration", "已验证", "explanation", "Essentials of Ecology"],
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "创建一个化学平衡的交互演示，展示可逆反应A⇌B的浓度随时间变化。学生可以调整正反应速率常数kf和逆反应速率常数kr。参考教材是《物理化学》傅献彩第五版。",
+      "expected_output": "一个自包含的HTML文件，包含：(1)kf和kr的参数控件；(2)A和B浓度随时间变化的动态曲线；(3)平衡浓度标注和平衡常数计算；(4)引用傅献彩《物理化学》作为知识来源；(5)Teaching Mode引导学生理解平衡态",
+      "check_keywords": ["sliderKf", "sliderKr", "computeConcentration", "Aeq", "Beq", "傅献彩", "teachingSteps", "已验证"],
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "做一个波的叠加原理教学工具，学生可以调整两个波的振幅、频率和相位差，观察叠加后的波形。需要实时动画显示波的传播过程。",
+      "expected_output": "一个自包含的HTML文件，包含：(1)两个波各自的振幅、频率、相位差控件；(2)实时动画显示波1、波2和叠加波的传播；(3)特殊情况的标注（同相叠加、反相叠加、拍频）；(4)物理知识来源标注；(5)Teaching Mode从简单到复杂引导",
+      "check_keywords": ["sliderA1", "sliderF1", "sliderPhase", "requestAnimationFrame", "canvasSuper", "相长", "相消", "拍", "已验证", "teachingSteps"],
+      "files": []
+    }
+  ]
+}
