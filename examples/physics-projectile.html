@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>抛体运动交互式教学工具 | Projectile Motion</title>
+<style>
+/* ========== CSS Reset & Variables ========== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0f1923;
+  --panel-bg: #162231;
+  --panel-border: #2a3f55;
+  --text: #e0e8f0;
+  --text-dim: #8899aa;
+  --accent: #4fc3f7;
+  --accent2: #ff8a65;
+  --accent3: #81c784;
+  --accent4: #ba68c8;
+  --danger: #ef5350;
+  --radius: 10px;
+  --pad: 16px;
+  --shadow: 0 2px 12px rgba(0,0,0,0.4);
+  --font: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+html { font-size: 15px; }
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ========== Layout ========== */
+.app-header {
+  text-align: center;
+  padding: 18px 16px 10px;
+  border-bottom: 1px solid var(--panel-border);
+  background: linear-gradient(135deg, #0f1923 0%, #1a2d42 100%);
+}
+.app-header h1 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.app-header .subtitle { font-size: 0.82rem; color: var(--text-dim); margin-top: 2px; }
+
+.mode-tabs {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.mode-tab {
+  padding: 6px 20px;
+  border: 1px solid var(--panel-border);
+  border-radius: 20px;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 0.88rem;
+  cursor: pointer;
+  transition: all 0.25s;
+  font-family: var(--font);
+}
+.mode-tab.active {
+  background: var(--accent);
+  color: #000;
+  border-color: var(--accent);
+  font-weight: 600;
+}
+.mode-tab:hover:not(.active) { border-color: var(--accent); color: var(--accent); }
+
+.main-grid {
+  display: grid;
+  grid-template-columns: minmax(320px, 1fr) minmax(200px, 280px);
+  gap: 12px;
+  padding: 12px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+/* ========== Panel ========== */
+.panel {
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius);
+  padding: var(--pad);
+  box-shadow: var(--shadow);
+}
+.panel-title {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--accent);
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.panel-title .icon { font-size: 1.1rem; }
+
+/* ========== Canvas Panel ========== */
+.canvas-panel { position: relative; }
+.canvas-wrap {
+  position: relative;
+  width: 100%;
+  background: #0a1219;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--panel-border);
+}
+.canvas-wrap canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.canvas-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+  font-size: 0.78rem;
+  color: var(--text-dim);
+}
+.legend-item { display: flex; align-items: center; gap: 4px; }
+.legend-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+/* ========== Controls Panel ========== */
+.controls-panel {
+  max-height: 70vh;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--panel-border) transparent;
+}
+.controls-panel::-webkit-scrollbar { width: 5px; }
+.controls-panel::-webkit-scrollbar-thumb { background: var(--panel-border); border-radius: 3px; }
+
+.param-group { margin-bottom: 14px; }
+.param-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 0.82rem;
+  margin-bottom: 4px;
+}
+.param-label .name { color: var(--text); font-weight: 500; }
+.param-label .val { color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--panel-border);
+  outline: none;
+  cursor: pointer;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid #fff;
+  cursor: pointer;
+}
+input[type="range"]::-moz-range-thumb {
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid #fff;
+  cursor: pointer;
+}
+
+.btn-row {
+  display: flex;
+  gap: 6px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+.btn {
+  flex: 1;
+  min-width: 60px;
+  padding: 7px 10px;
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  background: var(--panel-bg);
+  color: var(--text);
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: var(--font);
+  text-align: center;
+}
+.btn:hover { border-color: var(--accent); color: var(--accent); }
+.btn.primary { background: var(--accent); color: #000; border-color: var(--accent); font-weight: 600; }
+.btn.primary:hover { background: #6dd5ff; }
+.btn.danger { border-color: var(--danger); color: var(--danger); }
+.btn.danger:hover { background: var(--danger); color: #fff; }
+
+/* ========== Info Panel ========== */
+.info-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.info-card {
+  background: rgba(79,195,247,0.06);
+  border: 1px solid rgba(79,195,247,0.15);
+  border-radius: 6px;
+  padding: 8px 10px;
+  text-align: center;
+}
+.info-card .label { font-size: 0.72rem; color: var(--text-dim); }
+.info-card .value { font-size: 1.05rem; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+.info-card .unit { font-size: 0.72rem; color: var(--text-dim); margin-left: 2px; }
+.info-card.h-card .value { color: var(--accent3); }
+.info-card.t-card .value { color: var(--accent4); }
+.info-card.v-card .value { color: var(--accent2); }
+
+/* ========== Teaching Mode ========== */
+.teach-nav {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.teach-step-btn {
+  flex: 1;
+  min-width: 32px;
+  padding: 5px 4px;
+  border: 1px solid var(--panel-border);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: var(--font);
+  text-align: center;
+}
+.teach-step-btn.active {
+  background: var(--accent);
+  color: #000;
+  border-color: var(--accent);
+  font-weight: 600;
+}
+.teach-step-btn.done {
+  border-color: var(--accent3);
+  color: var(--accent3);
+}
+.teach-step-btn:hover:not(.active) { border-color: var(--accent); }
+
+.teach-desc {
+  font-size: 0.82rem;
+  line-height: 1.7;
+  color: var(--text);
+  margin-bottom: 10px;
+  padding: 10px;
+  background: rgba(79,195,247,0.04);
+  border-radius: 6px;
+  border-left: 3px solid var(--accent);
+}
+.teach-desc .formula {
+  display: block;
+  text-align: center;
+  margin: 8px 0;
+  font-size: 0.95rem;
+  color: var(--accent2);
+  font-weight: 600;
+  font-style: italic;
+}
+.teach-desc .highlight { color: var(--accent); font-weight: 600; }
+
+/* ========== References ========== */
+.ref-list { font-size: 0.78rem; color: var(--text-dim); line-height: 1.8; }
+.ref-list li { margin-bottom: 2px; }
+
+/* ========== Responsive ========== */
+@media (max-width: 900px) {
+  .main-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 500px) {
+  html { font-size: 13px; }
+  .main-grid { padding: 6px; gap: 8px; }
+  .panel { padding: 10px; }
+  .info-grid { grid-template-columns: 1fr 1fr; gap: 5px; }
+  .mode-tab { padding: 5px 12px; font-size: 0.8rem; }
+  .btn { padding: 6px 6px; font-size: 0.78rem; }
+}
+
+/* ========== Reduced Motion ========== */
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* ========== LayoutFix overlay ========== */
+.layoutfix-overlay {
+  display: none;
+  position: fixed;
+  bottom: 8px;
+  right: 8px;
+  background: rgba(239,83,80,0.9);
+  color: #fff;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  z-index: 9999;
+  max-width: 300px;
+}
+</style>
+</head>
+<body>
+
+<!-- ========== Header ========== -->
+<header class="app-header">
+  <h1>🎯 抛体运动 Projectile Motion</h1>
+  <div class="subtitle">交互式物理教学工具 — 可视化探索抛体运动的奥秘</div>
+  <div class="mode-tabs">
+    <button class="mode-tab active" data-mode="teach" aria-label="切换到教学模式">📖 教学模式</button>
+    <button class="mode-tab" data-mode="explore" aria-label="切换到探索模式">🔬 探索模式</button>
+  </div>
+</header>
+
+<!-- ========== Main Grid ========== -->
+<div class="main-grid">
+
+  <!-- Left Column: Canvas + Info -->
+  <div class="left-col">
+    <div class="panel canvas-panel">
+      <div class="panel-title"><span class="icon">📊</span> 运动轨迹可视化</div>
+      <div class="canvas-wrap">
+        <canvas id="mainCanvas" width="800" height="500" aria-label="抛体运动轨迹画布"></canvas>
+      </div>
+      <div class="canvas-legend">
+        <span class="legend-item"><span class="legend-dot" style="background:#4fc3f7"></span>当前轨迹</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#ff8a65"></span>速度矢量</span>
+        <span class="legend-item"><span class="legend-dot" style="background:rgba(79,195,247,0.3)"></span>对比轨迹</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#81c784"></span>标注线</span>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:12px">
+      <div class="panel-title"><span class="icon">📐</span> 运动参数</div>
+      <div class="info-grid">
+        <div class="info-card r-card">
+          <div class="label">射程 R</div>
+          <div><span class="value" id="infoR">0.00</span><span class="unit">m</span></div>
+        </div>
+        <div class="info-card h-card">
+          <div class="label">最大高度 H</div>
+          <div><span class="value" id="infoH">0.00</span><span class="unit">m</span></div>
+        </div>
+        <div class="info-card t-card">
+          <div class="label">飞行时间 T</div>
+          <div><span class="value" id="infoT">0.00</span><span class="unit">s</span></div>
+        </div>
+        <div class="info-card v-card">
+          <div class="label">落地速度</div>
+          <div><span class="value" id="infoVf">0.00</span><span class="unit">m/s</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Column: Controls -->
+  <div class="right-col">
+    <!-- Teaching Panel (shown in teach mode) -->
+    <div class="panel controls-panel" id="teachPanel">
+      <div class="panel-title"><span class="icon">📖</span> 教学引导</div>
+      <div class="teach-nav" id="teachNav"></div>
+      <div class="teach-desc" id="teachDesc"></div>
+      <div id="teachControls"></div>
+      <div class="btn-row">
+        <button class="btn primary" id="teachPlayBtn" aria-label="播放动画">▶ 播放</button>
+        <button class="btn" id="teachResetBtn" aria-label="重置">↺ 重置</button>
+        <button class="btn" id="teachNextBtn" aria-label="下一步">下一步 →</button>
+      </div>
+    </div>
+
+    <!-- Explore Panel (shown in explore mode) -->
+    <div class="panel controls-panel" id="explorePanel" style="display:none">
+      <div class="panel-title"><span class="icon">🔬</span> 自由探索</div>
+
+      <div class="param-group">
+        <div class="param-label"><span class="name">初速度 v₀</span><span class="val" id="v0Val">20.0 m/s</span></div>
+        <input type="range" id="v0Slider" min="5" max="50" step="0.5" value="20" aria-label="初速度">
+      </div>
+      <div class="param-group">
+        <div class="param-label"><span class="name">发射角度 θ</span><span class="val" id="thetaVal">45.0°</span></div>
+        <input type="range" id="thetaSlider" min="5" max="85" step="0.5" value="45" aria-label="发射角度">
+      </div>
+      <div class="param-group">
+        <div class="param-label"><span class="name">重力加速度 g</span><span class="val" id="gVal">9.80 m/s²</span></div>
+        <input type="range" id="gSlider" min="1" max="20" step="0.1" value="9.8" aria-label="重力加速度">
+      </div>
+      <div class="param-group">
+        <div class="param-label"><span class="name">空气阻力系数 k</span><span class="val" id="kVal">0.00</span></div>
+        <input type="range" id="kSlider" min="0" max="0.5" step="0.01" value="0" aria-label="空气阻力系数">
+      </div>
+
+      <div class="btn-row">
+        <button class="btn primary" id="explorePlayBtn" aria-label="播放动画">▶ 播放</button>
+        <button class="btn" id="explorePauseBtn" aria-label="暂停">⏸ 暂停</button>
+        <button class="btn danger" id="exploreResetBtn" aria-label="重置">↺ 重置</button>
+      </div>
+      <div class="btn-row" style="margin-top:6px">
+        <button class="btn" id="keepTrailBtn" aria-label="保留当前轨迹对比">📌 保留轨迹对比</button>
+        <button class="btn" id="clearTrailsBtn" aria-label="清除对比轨迹">🗑 清除对比</button>
+      </div>
+    </div>
+
+    <!-- References Panel -->
+    <div class="panel" style="margin-top:12px">
+      <div class="panel-title"><span class="icon">📚</span> 参考文献</div>
+      <ol class="ref-list">
+        <li>Halliday, Resnick & Walker, <em>Fundamentals of Physics</em>, 11th Ed., Wiley, 2018. Ch.4 Kinematics in Two Dimensions.</li>
+        <li>OpenStax, <em>University Physics Vol.1</em>, Rice University, 2023. §3.4 Projectile Motion.</li>
+        <li>漆安慎, 杜婕英, <em>力学</em>(第三版), 高等教育出版社, 2012. 第二章 质点运动学.</li>
+        <li>Young & Freedman, <em>University Physics with Modern Physics</em>, 15th Ed., Pearson, 2019.</li>
+      </ol>
+    </div>
+  </div>
+</div>
+
+<!-- LayoutFix overlay -->
+<div class="layoutfix-overlay" id="layoutfixMsg"></div>
+
+<script>
+// ============================================================
+//  抛体运动交互式教学工具 — JavaScript Engine
+// ============================================================
+(function() {
+  'use strict';
+
+  // ---------- DOM ----------
+  const canvas = document.getElementById('mainCanvas');
+  const ctx = canvas.getContext('2d');
+  const $ = id => document.getElementById(id);
+
+  // ---------- State ----------
+  let currentMode = 'teach'; // 'teach' | 'explore'
+  let teachStep = 0;
+  let animId = null;
+  let isPlaying = false;
+  let animTime = 0;        // current animation time (s)
+  let animSpeed = 1;       // time multiplier
+  let trajectory = [];     // current trajectory points [{x,y,vx,vy,t}]
+  let compareTrails = [];  // saved trails for comparison [{points[], color}]
+  let lastFrameTime = 0;
+
+  // Physics params
+  let v0 = 20, theta = 45, g = 9.8, k = 0;
+
+  // Canvas sizing
+  const DPR = window.devicePixelRatio || 1;
+  let cw, ch; // canvas pixel dimensions
+
+  // ---------- Teaching Steps Data ----------
+  const teachSteps = [
+    {
+      title: '① 基本抛体运动',
+      desc: `抛体运动是将物体以一定初速度<span class="highlight">v₀</span>和角度<span class="highlight">θ</span>抛出后，仅在重力作用下的运动。
+<span class="formula">x = v₀·cosθ · t</span>
+<span class="formula">y = v₀·sinθ · t − ½g·t²</span>
+水平方向匀速，竖直方向匀减速再匀加速。观察轨迹的<span class="highlight">抛物线形状</span>。`,
+      params: { v0: 20, theta: 45, g: 9.8, k: 0 },
+      locked: [] // all editable
+    },
+    {
+      title: '② 角度与射程',
+      desc: `射程公式：
+<span class="formula">R = v₀²·sin(2θ) / g</span>
+当<span class="highlight">θ = 45°</span>时 sin(2θ)=1，射程<span class="highlight">最大</span>。
+尝试不同角度，观察射程变化。注意<span class="highlight">30°和60°</span>射程相同！`,
+      params: { v0: 25, theta: 45, g: 9.8, k: 0 },
+      locked: ['v0', 'g', 'k']
+    },
+    {
+      title: '③ 最大高度',
+      desc: `最大高度公式：
+<span class="formula">H = v₀²·sin²θ / (2g)</span>
+高度仅取决于<span class="highlight">竖直分速度 v₀·sinθ</span>。
+角度越大，竖直分量越大，最大高度越高，但射程不一定最大。`,
+      params: { v0: 20, theta: 60, g: 9.8, k: 0 },
+      locked: ['v0', 'g', 'k']
+    },
+    {
+      title: '④ 空气阻力影响',
+      desc: `引入线性空气阻力（阻力与速度成正比）：
+<span class="formula">dvx/dt = −k·vx</span>
+<span class="formula">dvy/dt = −g − k·vy</span>
+阻力使射程<span class="highlight">缩短</span>、最大高度<span class="highlight">降低</span>、轨迹<span class="highlight">不对称</span>（下降段更陡）。
+调节阻力系数 k 感受影响。`,
+      params: { v0: 25, theta: 50, g: 9.8, k: 0.1 },
+      locked: ['v0', 'theta', 'g']
+    },
+    {
+      title: '⑤ 不同重力环境',
+      desc: `不同天体的重力加速度：
+<span class="highlight">月球 g ≈ 1.6 m/s²</span>，<span class="highlight">火星 g ≈ 3.7 m/s²</span>，<span class="highlight">地球 g ≈ 9.8 m/s²</span>
+重力越小，物体飞得<span class="highlight">越高越远</span>，飞行时间越长。
+切换不同重力环境对比轨迹。`,
+      params: { v0: 20, theta: 45, g: 1.6, k: 0 },
+      locked: ['v0', 'theta', 'k']
+    }
+  ];
+
+  // ---------- Canvas Resize ----------
+  function resizeCanvas() {
+    const wrap = canvas.parentElement;
+    const w = wrap.clientWidth;
+    const h = Math.round(w * 0.55);
+    canvas.style.width = w + 'px';
+    canvas.style.height = h + 'px';
+    canvas.width = Math.round(w * DPR);
+    canvas.height = Math.round(h * DPR);
+    cw = canvas.width;
+    ch = canvas.height;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    drawAll();
+  }
+
+  // ---------- Physics: Compute Trajectory ----------
+  function computeTrajectory(v0, thetaDeg, gVal, kVal) {
+    const th = thetaDeg * Math.PI / 180;
+    const vx0 = v0 * Math.cos(th);
+    const vy0 = v0 * Math.sin(th);
+    const dt = 0.002; // time step for numerical integration
+    const points = [];
+    let x = 0, y = 0, vx = vx0, vy = vy0, t = 0;
+
+    // Add initial point
+    points.push({ x, y, vx, vy, t });
+
+    const maxIter = 500000; // safety limit
+    let iter = 0;
+    while (iter < maxIter) {
+      // Euler integration
+      const ax = -kVal * vx;
+      const ay = -gVal - kVal * vy;
+      vx += ax * dt;
+      vy += ay * dt;
+      x += vx * dt;
+      y += vy * dt;
+      t += dt;
+      iter++;
+
+      if (y < 0 && t > dt) {
+        // Interpolate to find exact landing point
+        const prev = points[points.length - 1];
+        const frac = prev.y / (prev.y - y);
+        const xLand = prev.x + (x - prev.x) * frac;
+        const vxLand = prev.vx + (vx - prev.vx) * frac;
+        const vyLand = prev.vy + (vy - prev.vy) * frac;
+        const tLand = prev.t + (t - prev.t) * frac;
+        points.push({ x: xLand, y: 0, vx: vxLand, vy: vyLand, t: tLand });
+        break;
+      }
+
+      // Sample points (don't store every dt, store every ~0.01s)
+      if (points.length === 0 || t - points[points.length - 1].t >= 0.01) {
+        points.push({ x, y, vx, vy, t });
+      }
+    }
+
+    return points;
+  }
+
+  // ---------- Physics: Analytical (no drag) ----------
+  function analyticalResults(v0, thetaDeg, gVal) {
+    const th = thetaDeg * Math.PI / 180;
+    const R = (v0 * v0 * Math.sin(2 * th)) / gVal;
+    const H = (v0 * v0 * Math.sin(th) * Math.sin(th)) / (2 * gVal);
+    const T = (2 * v0 * Math.sin(th)) / gVal;
+    return { R, H, T };
+  }
+
+  // ---------- Get trajectory stats ----------
+  function getTrajectoryStats(pts) {
+    if (pts.length < 2) return { R: 0, H: 0, T: 0, vf: 0 };
+    const last = pts[pts.length - 1];
+    const R = last.x;
+    let maxY = 0;
+    for (const p of pts) { if (p.y > maxY) maxY = p.y; }
+    const T = last.t;
+    const vf = Math.sqrt(last.vx * last.vx + last.vy * last.vy);
+    return { R, H: maxY, T, vf };
+  }
+
+  // ---------- Coordinate Transform ----------
+  // Physical coords → canvas pixel coords (y-up → y-down)
+  function physToCanvas(px, py, bounds) {
+    const margin = 40;
+    const drawW = cw / DPR - margin * 2;
+    const drawH = ch / DPR - margin * 2;
+    const scaleX = drawW / bounds.xMax;
+    const scaleY = drawH / bounds.yMax;
+    const scale = Math.min(scaleX, scaleY);
+    const originX = margin;
+    const originY = ch / DPR - margin;
+    return {
+      cx: originX + px * scale,
+      cy: originY - py * scale
+    };
+  }
+
+  function getBounds(pts) {
+    let xMax = 1, yMax = 1;
+    for (const p of pts) {
+      if (p.x > xMax) xMax = p.x;
+      if (p.y > yMax) yMax = p.y;
+    }
+    // Add padding
+    xMax *= 1.15;
+    yMax *= 1.25;
+    // Also consider compare trails
+    for (const trail of compareTrails) {
+      for (const p of trail.points) {
+        if (p.x * 1.15 > xMax) xMax = p.x * 1.15;
+        if (p.y * 1.25 > yMax) yMax = p.y * 1.25;
+      }
+    }
+    return { xMax, yMax };
+  }
+
+  // ---------- Drawing ----------
+  function drawAll() {
+    const w = cw / DPR;
+    const h = ch / DPR;
+    ctx.clearRect(0, 0, w, h);
+
+    // Background
+    ctx.fillStyle = '#0a1219';
+    ctx.fillRect(0, 0, w, h);
+
+    if (trajectory.length < 2) {
+      drawEmptyState(w, h);
+      return;
+    }
+
+    const bounds = getBounds(trajectory);
+    const stats = getTrajectoryStats(trajectory);
+
+    // Draw grid
+    drawGrid(bounds, w, h);
+
+    // Draw compare trails
+    for (const trail of compareTrails) {
+      drawTrail(trail.points, bounds, trail.color, 0.35, false);
+    }
+
+    // Draw full trajectory (faded)
+    drawTrail(trajectory, bounds, '#4fc3f7', 0.4, false);
+
+    // Draw animated portion (bright)
+    if (isPlaying || animTime > 0) {
+      const animPts = trajectory.filter(p => p.t <= animTime);
+      if (animPts.length > 1) {
+        drawTrail(animPts, bounds, '#4fc3f7', 1, true);
+      }
+    } else {
+      drawTrail(trajectory, bounds, '#4fc3f7', 1, true);
+    }
+
+    // Draw annotations (max height, range)
+    drawAnnotations(stats, bounds);
+
+    // Draw velocity vector on ball
+    drawBallAndVelocity(bounds);
+
+    // Draw ground
+    drawGround(bounds, w, h);
+  }
+
+  function drawEmptyState(w, h) {
+    ctx.fillStyle = '#2a3f55';
+    ctx.font = '14px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('点击「播放」开始模拟', w / 2, h / 2);
+  }
+
+  function drawGrid(bounds, w, h) {
+    const margin = 40;
+    const origin = physToCanvas(0, 0, bounds);
+    const xEnd = physToCanvas(bounds.xMax, 0, bounds);
+    const yEnd = physToCanvas(0, bounds.yMax, bounds);
+
+    ctx.strokeStyle = 'rgba(42,63,85,0.5)';
+    ctx.lineWidth = 0.5;
+
+    // Compute nice grid spacing
+    const xStep = niceStep(bounds.xMax, 6);
+    const yStep = niceStep(bounds.yMax, 5);
+
+    // Vertical grid lines
+    ctx.beginPath();
+    for (let xv = xStep; xv < bounds.xMax; xv += xStep) {
+      const p = physToCanvas(xv, 0, bounds);
+      ctx.moveTo(p.cx, origin.cy);
+      ctx.lineTo(p.cx, yEnd.cy);
+    }
+    ctx.stroke();
+
+    // Horizontal grid lines
+    ctx.beginPath();
+    for (let yv = yStep; yv < bounds.yMax; yv += yStep) {
+      const p = physToCanvas(0, yv, bounds);
+      ctx.moveTo(origin.cx, p.cy);
+      ctx.lineTo(xEnd.cx, p.cy);
+    }
+    ctx.stroke();
+
+    // Axis labels
+    ctx.fillStyle = '#5a7a9a';
+    ctx.font = '11px sans-serif';
+    ctx.textAlign = 'center';
+    for (let xv = xStep; xv < bounds.xMax; xv += xStep) {
+      const p = physToCanvas(xv, 0, bounds);
+      ctx.fillText(formatNum(xv), p.cx, origin.cy + 14);
+    }
+    ctx.textAlign = 'right';
+    for (let yv = yStep; yv < bounds.yMax; yv += yStep) {
+      const p = physToCanvas(0, yv, bounds);
+      ctx.fillText(formatNum(yv), origin.cx - 6, p.cy + 4);
+    }
+
+    // Axis labels
+    ctx.fillStyle = '#8899aa';
+    ctx.font = '12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('x (m)', (origin.cx + xEnd.cx) / 2, origin.cy + 28);
+    ctx.save();
+    ctx.translate(origin.cx - 30, (origin.cy + yEnd.cy) / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillText('y (m)', 0, 0);
+    ctx.restore();
+
+    // Axes
+    ctx.strokeStyle = '#5a7a9a';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(origin.cx, origin.cy);
+    ctx.lineTo(xEnd.cx + 10, origin.cy);
+    ctx.moveTo(origin.cx, origin.cy);
+    ctx.lineTo(origin.cx, yEnd.cy - 10);
+    ctx.stroke();
+  }
+
+  function drawTrail(pts, bounds, color, alpha, showDots) {
+    if (pts.length < 2) return;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    const p0 = physToCanvas(pts[0].x, pts[0].y, bounds);
+    ctx.moveTo(p0.cx, p0.cy);
+    for (let i = 1; i < pts.length; i++) {
+      const p = physToCanvas(pts[i].x, pts[i].y, bounds);
+      ctx.lineTo(p.cx, p.cy);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawAnnotations(stats, bounds) {
+    if (stats.R <= 0 && stats.H <= 0) return;
+    const origin = physToCanvas(0, 0, bounds);
+
+    // Max height dashed line
+    if (stats.H > 0) {
+      const hLeft = physToCanvas(0, stats.H, bounds);
+      const hRight = physToCanvas(stats.R || bounds.xMax * 0.8, stats.H, bounds);
+      ctx.save();
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = 'rgba(129,199,132,0.6)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(hLeft.cx, hLeft.cy);
+      ctx.lineTo(hRight.cx, hRight.cy);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      // Label
+      ctx.fillStyle = '#81c784';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('H = ' + stats.H.toFixed(2) + ' m', hLeft.cx + 4, hLeft.cy - 5);
+      ctx.restore();
+    }
+
+    // Range dashed line
+    if (stats.R > 0) {
+      const rTop = physToCanvas(stats.R, 0, bounds);
+      const rBot = physToCanvas(stats.R, stats.H || bounds.yMax * 0.3, bounds);
+      ctx.save();
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = 'rgba(129,199,132,0.6)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(rTop.cx, rTop.cy);
+      ctx.lineTo(rTop.cx, rBot.cy);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      // Label
+      ctx.fillStyle = '#81c784';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('R = ' + stats.R.toFixed(2) + ' m', rTop.cx, rTop.cy + 20);
+      ctx.restore();
+    }
+  }
+
+  function drawBallAndVelocity(bounds) {
+    // Find ball position at current animTime
+    let ballPt;
+    if (isPlaying || animTime > 0) {
+      ballPt = interpolateTrajectory(animTime);
+    } else {
+      // Show ball at end
+      ballPt = trajectory[trajectory.length - 1];
+    }
+    if (!ballPt) return;
+
+    const pos = physToCanvas(ballPt.x, ballPt.y, bounds);
+
+    // Ball
+    ctx.beginPath();
+    ctx.arc(pos.cx, pos.cy, 6, 0, Math.PI * 2);
+    ctx.fillStyle = '#4fc3f7';
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Velocity vector
+    const vScale = 2.5; // pixels per m/s
+    const vxPx = ballPt.vx * vScale;
+    const vyPx = -ballPt.vy * vScale; // canvas y is inverted
+    const vLen = Math.sqrt(vxPx * vxPx + vyPx * vyPx);
+    if (vLen > 3) {
+      drawArrow(pos.cx, pos.cy, pos.cx + vxPx, pos.cy + vyPx, '#ff8a65', 2);
+      // Speed label
+      const speed = Math.sqrt(ballPt.vx * ballPt.vx + ballPt.vy * ballPt.vy);
+      ctx.fillStyle = '#ff8a65';
+      ctx.font = '10px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(speed.toFixed(1) + ' m/s', pos.cx + vxPx + 5, pos.cy + vyPx - 3);
+    }
+  }
+
+  function drawArrow(x1, y1, x2, y2, color, width) {
+    const dx = x2 - x1, dy = y2 - y1;
+    const len = Math.sqrt(dx * dx + dy * dy);
+    if (len < 1) return;
+    const ux = dx / len, uy = dy / len;
+    const headLen = Math.min(10, len * 0.3);
+
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+
+    // Arrowhead
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - headLen * ux + headLen * 0.4 * uy, y2 - headLen * uy - headLen * 0.4 * ux);
+    ctx.lineTo(x2 - headLen * ux - headLen * 0.4 * uy, y2 - headLen * uy + headLen * 0.4 * ux);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawGround(bounds, w, h) {
+    const origin = physToCanvas(0, 0, bounds);
+    const xEnd = physToCanvas(bounds.xMax, 0, bounds);
+    // Ground line
+    ctx.strokeStyle = '#5a7a9a';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(origin.cx, origin.cy);
+    ctx.lineTo(xEnd.cx, origin.cy);
+    ctx.stroke();
+
+    // Ground hatching
+    ctx.strokeStyle = 'rgba(90,122,154,0.3)';
+    ctx.lineWidth = 1;
+    const hatchSpacing = 8;
+    for (let x = origin.cx; x < xEnd.cx; x += hatchSpacing) {
+      ctx.beginPath();
+      ctx.moveTo(x, origin.cy);
+      ctx.lineTo(x - 4, origin.cy + 6);
+      ctx.stroke();
+    }
+  }
+
+  function interpolateTrajectory(t) {
+    if (t <= 0) return trajectory[0];
+    if (t >= trajectory[trajectory.length - 1].t) return trajectory[trajectory.length - 1];
+    for (let i = 1; i < trajectory.length; i++) {
+      if (trajectory[i].t >= t) {
+        const prev = trajectory[i - 1];
+        const curr = trajectory[i];
+        const frac = (t - prev.t) / (curr.t - prev.t);
+        return {
+          x: prev.x + (curr.x - prev.x) * frac,
+          y: prev.y + (curr.y - prev.y) * frac,
+          vx: prev.vx + (curr.vx - prev.vx) * frac,
+          vy: prev.vy + (curr.vy - prev.vy) * frac,
+          t
+        };
+      }
+    }
+    return trajectory[trajectory.length - 1];
+  }
+
+  // ---------- Utility ----------
+  function niceStep(range, targetTicks) {
+    const rough = range / targetTicks;
+    const mag = Math.pow(10, Math.floor(Math.log10(rough)));
+    const norm = rough / mag;
+    let step;
+    if (norm < 1.5) step = 1;
+    else if (norm < 3) step = 2;
+    else if (norm < 7) step = 5;
+    else step = 10;
+    return step * mag;
+  }
+
+  function formatNum(n) {
+    if (n >= 100) return n.toFixed(0);
+    if (n >= 10) return n.toFixed(1);
+    return n.toFixed(2);
+  }
+
+  // ---------- Update Info Panel ----------
+  function updateInfo() {
+    const stats = getTrajectoryStats(trajectory);
+    $('infoR').textContent = stats.R.toFixed(2);
+    $('infoH').textContent = stats.H.toFixed(2);
+    $('infoT').textContent = stats.T.toFixed(2);
+    $('infoVf').textContent = stats.vf.toFixed(2);
+  }
+
+  // ---------- Recompute ----------
+  function recompute() {
+    trajectory = computeTrajectory(v0, theta, g, k);
+    updateInfo();
+    drawAll();
+  }
+
+  // ---------- Animation ----------
+  function startAnimation() {
+    if (trajectory.length < 2) return;
+    isPlaying = true;
+    animTime = 0;
+    lastFrameTime = performance.now();
+    const totalT = trajectory[trajectory.length - 1].t;
+    animSpeed = Math.max(1, totalT / 4); // aim for ~4s animation
+
+    function frame(now) {
+      if (!isPlaying) return;
+      const dt = (now - lastFrameTime) / 1000;
+      lastFrameTime = now;
+      animTime += dt * animSpeed;
+
+      const totalT = trajectory[trajectory.length - 1].t;
+      if (animTime >= totalT) {
+        animTime = totalT;
+        isPlaying = false;
+        drawAll();
+        updatePlayButtons();
+        return;
+      }
+      drawAll();
+      animId = requestAnimationFrame(frame);
+    }
+    animId = requestAnimationFrame(frame);
+    updatePlayButtons();
+  }
+
+  function pauseAnimation() {
+    isPlaying = false;
+    if (animId) { cancelAnimationFrame(animId); animId = null; }
+    updatePlayButtons();
+  }
+
+  function resetAnimation() {
+    pauseAnimation();
+    animTime = 0;
+    drawAll();
+  }
+
+  function updatePlayButtons() {
+    const playBtnTeach = $('teachPlayBtn');
+    const playBtnExplore = $('explorePlayBtn');
+    const pauseBtn = $('explorePauseBtn');
+    if (isPlaying) {
+      playBtnTeach.textContent = '⏸ 暂停';
+      playBtnExplore.textContent = '⏸ 暂停';
+    } else {
+      playBtnTeach.textContent = '▶ 播放';
+      playBtnExplore.textContent = '▶ 播放';
+    }
+  }
+
+  // ---------- Mode Switching ----------
+  function switchMode(mode) {
+    currentMode = mode;
+    document.querySelectorAll('.mode-tab').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.mode === mode);
+    });
+    $('teachPanel').style.display = mode === 'teach' ? '' : 'none';
+    $('explorePanel').style.display = mode === 'explore' ? '' : 'none';
+    resetAnimation();
+    if (mode === 'teach') {
+      applyTeachStep(teachStep);
+    } else {
+      // Use current slider values
+      recompute();
+    }
+  }
+
+  // ---------- Teaching Mode ----------
+  function buildTeachNav() {
+    const nav = $('teachNav');
+    nav.innerHTML = '';
+    teachSteps.forEach((step, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'teach-step-btn' + (i === teachStep ? ' active' : '') + (i < teachStep ? ' done' : '');
+      btn.textContent = step.title;
+      btn.setAttribute('aria-label', step.title);
+      btn.addEventListener('click', () => {
+        teachStep = i;
+        applyTeachStep(i);
+        buildTeachNav();
+      });
+      nav.appendChild(btn);
+    });
+  }
+
+  function applyTeachStep(stepIdx) {
+    const step = teachSteps[stepIdx];
+    $('teachDesc').innerHTML = step.desc;
+
+    // Set params
+    v0 = step.params.v0;
+    theta = step.params.theta;
+    g = step.params.g;
+    k = step.params.k;
+
+    // Build controls for this step
+    const ctrl = $('teachControls');
+    ctrl.innerHTML = '';
+
+    // Special controls for step 4 (air resistance) and step 5 (gravity)
+    if (stepIdx === 1) {
+      // Angle exploration: add angle slider
+      addTeachSlider(ctrl, '发射角度 θ', 'theta', 5, 85, 0.5, theta, '°', step.locked);
+    } else if (stepIdx === 3) {
+      // Air resistance: add k slider
+      addTeachSlider(ctrl, '空气阻力系数 k', 'k', 0, 0.5, 0.01, k, '', step.locked);
+    } else if (stepIdx === 4) {
+      // Gravity environments: add preset buttons
+      const btnRow = document.createElement('div');
+      btnRow.className = 'btn-row';
+      btnRow.style.marginBottom = '10px';
+      const presets = [
+        { label: '🌙 月球 (1.6)', g: 1.6 },
+        { label: '🔴 火星 (3.7)', g: 3.7 },
+        { label: '🌍 地球 (9.8)', g: 9.8 },
+        { label: '🪐 木星 (24.8)', g: 24.8 }
+      ];
+      presets.forEach(p => {
+        const btn = document.createElement('button');
+        btn.className = 'btn' + (Math.abs(g - p.g) < 0.1 ? ' primary' : '');
+        btn.textContent = p.label;
+        btn.addEventListener('click', () => {
+          g = p.g;
+          recompute();
+          resetAnimation();
+          // Update button active state
+          btnRow.querySelectorAll('.btn').forEach(b => b.classList.remove('primary'));
+          btn.classList.add('primary');
+        });
+        btnRow.appendChild(btn);
+      });
+      ctrl.appendChild(btnRow);
+      addTeachSlider(ctrl, '重力加速度 g', 'g', 1, 25, 0.1, g, ' m/s²', []);
+    }
+
+    // Also show current params
+    const paramInfo = document.createElement('div');
+    paramInfo.style.cssText = 'font-size:0.78rem;color:var(--text-dim);margin-top:8px;line-height:1.8';
+    paramInfo.innerHTML = `当前参数：v₀ = <span style="color:var(--accent)">${v0.toFixed(1)}</span> m/s，θ = <span style="color:var(--accent)">${theta.toFixed(1)}</span>°，g = <span style="color:var(--accent)">${g.toFixed(1)}</span> m/s²，k = <span style="color:var(--accent)">${k.toFixed(2)}</span>`;
+    ctrl.appendChild(paramInfo);
+
+    recompute();
+    resetAnimation();
+  }
+
+  function addTeachSlider(container, label, param, min, max, step, value, unit, locked) {
+    if (locked && locked.includes(param)) return;
+    const group = document.createElement('div');
+    group.className = 'param-group';
+    const labelDiv = document.createElement('div');
+    labelDiv.className = 'param-label';
+    const nameSpan = document.createElement('span');
+    nameSpan.className = 'name';
+    nameSpan.textContent = label;
+    const valSpan = document.createElement('span');
+    valSpan.className = 'val';
+    valSpan.textContent = value.toFixed(step < 1 ? (step < 0.1 ? 2 : 1) : 0) + unit;
+    labelDiv.appendChild(nameSpan);
+    labelDiv.appendChild(valSpan);
+    group.appendChild(labelDiv);
+
+    const slider = document.createElement('input');
+    slider.type = 'range';
+    slider.min = min;
+    slider.max = max;
+    slider.step = step;
+    slider.value = value;
+    slider.setAttribute('aria-label', label);
+    slider.addEventListener('input', () => {
+      const v = parseFloat(slider.value);
+      if (param === 'theta') theta = v;
+      else if (param === 'k') k = v;
+      else if (param === 'g') g = v;
+      else if (param === 'v0') v0 = v;
+      valSpan.textContent = v.toFixed(step < 1 ? (step < 0.1 ? 2 : 1) : 0) + unit;
+      recompute();
+      resetAnimation();
+    });
+    group.appendChild(slider);
+    container.appendChild(group);
+  }
+
+  // ---------- Explore Mode Sliders ----------
+  function setupExploreSliders() {
+    const v0S = $('v0Slider'), thS = $('thetaSlider'), gS = $('gSlider'), kS = $('kSlider');
+    function update() {
+      v0 = parseFloat(v0S.value);
+      theta = parseFloat(thS.value);
+      g = parseFloat(gS.value);
+      k = parseFloat(kS.value);
+      $('v0Val').textContent = v0.toFixed(1) + ' m/s';
+      $('thetaVal').textContent = theta.toFixed(1) + '°';
+      $('gVal').textContent = g.toFixed(2) + ' m/s²';
+      $('kVal').textContent = k.toFixed(2);
+      recompute();
+    }
+    v0S.addEventListener('input', update);
+    thS.addEventListener('input', update);
+    gS.addEventListener('input', update);
+    kS.addEventListener('input', update);
+  }
+
+  // ---------- Compare Trails ----------
+  const trailColors = ['#ff8a65', '#ba68c8', '#81c784', '#ffd54f', '#4dd0e1'];
+  let trailColorIdx = 0;
+
+  function keepTrail() {
+    if (trajectory.length < 2) return;
+    const color = trailColors[trailColorIdx % trailColors.length];
+    trailColorIdx++;
+    compareTrails.push({
+      points: trajectory.map(p => ({...p})),
+      color
+    });
+    drawAll();
+  }
+
+  function clearTrails() {
+    compareTrails = [];
+    trailColorIdx = 0;
+    drawAll();
+  }
+
+  // ---------- Event Bindings ----------
+  function bindEvents() {
+    // Mode tabs
+    document.querySelectorAll('.mode-tab').forEach(btn => {
+      btn.addEventListener('click', () => switchMode(btn.dataset.mode));
+    });
+
+    // Teach mode buttons
+    $('teachPlayBtn').addEventListener('click', () => {
+      if (isPlaying) pauseAnimation();
+      else startAnimation();
+    });
+    $('teachResetBtn').addEventListener('click', () => { resetAnimation(); recompute(); });
+    $('teachNextBtn').addEventListener('click', () => {
+      if (teachStep < teachSteps.length - 1) {
+        teachStep++;
+        buildTeachNav();
+        applyTeachStep(teachStep);
+      }
+    });
+
+    // Explore mode buttons
+    $('explorePlayBtn').addEventListener('click', () => {
+      if (isPlaying) pauseAnimation();
+      else startAnimation();
+    });
+    $('explorePauseBtn').addEventListener('click', pauseAnimation);
+    $('exploreResetBtn').addEventListener('click', () => { resetAnimation(); recompute(); });
+    $('keepTrailBtn').addEventListener('click', keepTrail);
+    $('clearTrailsBtn').addEventListener('click', clearTrails);
+
+    // Explore sliders
+    setupExploreSliders();
+
+    // Window resize
+    let resizeTimer;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(resizeCanvas, 100);
+    });
+  }
+
+  // ---------- LayoutFix Self-Check ----------
+  function layoutFix() {
+    const issues = [];
+    const grid = document.querySelector('.main-grid');
+    if (!grid) { issues.push('main-grid not found'); return; }
+
+    // Check grid columns
+    const style = getComputedStyle(grid);
+    const cols = style.gridTemplateColumns.split(' ').length;
+    const w = window.innerWidth;
+    if (w > 900 && cols < 2) issues.push('Expected 2 columns at >900px, got ' + cols);
+    if (w <= 900 && w > 500 && cols > 1) issues.push('Expected 1 column at ≤900px, got ' + cols);
+
+    // Check canvas
+    const c = $('mainCanvas');
+    if (c.width === 0 || c.height === 0) issues.push('Canvas has zero dimensions');
+
+    // Check panels overlap
+    const leftCol = document.querySelector('.left-col');
+    const rightCol = document.querySelector('.right-col');
+    if (leftCol && rightCol && w > 900) {
+      const lr = leftCol.getBoundingClientRect();
+      const rr = rightCol.getBoundingClientRect();
+      if (lr.right > rr.left + 2) issues.push('Columns overlap');
+    }
+
+    // Check controls scroll
+    const ctrl = currentMode === 'teach' ? $('teachPanel') : $('explorePanel');
+    if (ctrl && ctrl.scrollHeight > window.innerHeight * 0.7) {
+      if (getComputedStyle(ctrl).overflowY !== 'auto') issues.push('Controls panel needs overflow-y:auto');
+    }
+
+    const msg = $('layoutfixMsg');
+    if (issues.length > 0) {
+      msg.textContent = '⚠ LayoutFix: ' + issues.join('; ');
+      msg.style.display = 'block';
+    } else {
+      msg.style.display = 'none';
+    }
+  }
+
+  // ---------- Init ----------
+  function init() {
+    resizeCanvas();
+    buildTeachNav();
+    applyTeachStep(0);
+    bindEvents();
+
+    // Delayed layout check
+    setTimeout(layoutFix, 500);
+    window.addEventListener('resize', () => setTimeout(layoutFix, 200));
+  }
+
+  // Wait for DOM
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+
+})();
+</script>
+</body>
+</html>

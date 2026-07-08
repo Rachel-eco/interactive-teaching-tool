@@ -1,0 +1,1460 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>无机磷在光合作用中的作用机制 - 交互式教学工具</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-light: #dbeafe;
+      --bg: #f8fafc;
+      --text: #1e293b;
+      --text-secondary: #64748b;
+      --accent: #f59e0b;
+      --accent-light: #fef3c7;
+      --panel-bg: #ffffff;
+      --border: #e2e8f0;
+      --chloroplast: #dcfce7;
+      --chloroplast-border: #22c55e;
+      --cytosol: #eff6ff;
+      --cytosol-border: #3b82f6;
+      --thylakoid: #fef9c3;
+      --thylakoid-border: #eab308;
+      --danger: #ef4444;
+      --success: #22c55e;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* Header */
+    .header {
+      background: linear-gradient(135deg, #1e40af 0%, #2563eb 50%, #3b82f6 100%);
+      color: white;
+      padding: 0.75rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .header-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .header-title span { font-weight: 400; opacity: 0.85; font-size: 0.9rem; }
+    .mode-toggle {
+      display: flex;
+      background: rgba(255,255,255,0.15);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .mode-btn {
+      padding: 0.4rem 1rem;
+      border: none;
+      background: transparent;
+      color: rgba(255,255,255,0.8);
+      cursor: pointer;
+      font-size: 0.875rem;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+    .mode-btn.active {
+      background: rgba(255,255,255,0.95);
+      color: var(--primary);
+      font-weight: 600;
+    }
+    .mode-btn:hover:not(.active) { background: rgba(255,255,255,0.25); }
+
+    /* Main Layout */
+    .main-layout {
+      display: grid;
+      grid-template-columns: 1fr 280px;
+      grid-template-rows: auto auto;
+      gap: 0.75rem;
+      padding: 0.75rem;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    /* Canvas Area */
+    .canvas-container {
+      background: var(--panel-bg);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      padding: 0.5rem;
+      position: relative;
+      min-height: 480px;
+    }
+    #mainCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 8px;
+    }
+
+    /* Controls Panel */
+    .controls-panel {
+      background: var(--panel-bg);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    .controls-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--primary);
+      border-bottom: 2px solid var(--primary-light);
+      padding-bottom: 0.4rem;
+    }
+    .param-group { display: flex; flex-direction: column; gap: 0.2rem; }
+    .param-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+    .param-label .param-name { font-weight: 600; color: var(--text); }
+    .param-value {
+      font-weight: 700;
+      color: var(--primary);
+      font-size: 0.85rem;
+      min-width: 60px;
+      text-align: right;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 3px;
+      background: var(--border);
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--primary);
+      cursor: pointer;
+      box-shadow: 0 1px 4px rgba(37,99,235,0.4);
+    }
+    input[type="range"]:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Gauges */
+    .gauges-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.4rem;
+    }
+    .gauge-item {
+      background: var(--bg);
+      border-radius: 6px;
+      padding: 0.35rem 0.5rem;
+      font-size: 0.72rem;
+    }
+    .gauge-item .gauge-label { color: var(--text-secondary); font-weight: 500; }
+    .gauge-item .gauge-val { font-weight: 700; float: right; }
+    .gauge-bar {
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      margin-top: 2px;
+      overflow: hidden;
+    }
+    .gauge-bar-fill {
+      height: 100%;
+      border-radius: 2px;
+      transition: width 0.3s, background 0.3s;
+    }
+
+    /* Buttons */
+    .btn-row { display: flex; gap: 0.4rem; }
+    .btn {
+      flex: 1;
+      padding: 0.45rem 0.5rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.8rem;
+      cursor: pointer;
+      font-weight: 500;
+      transition: all 0.15s;
+    }
+    .btn:hover { background: var(--primary-light); border-color: var(--primary); }
+    .btn-primary { background: var(--primary); color: white; border-color: var(--primary); }
+    .btn-primary:hover { background: #1d4ed8; }
+
+    /* Teaching Mode Navigation */
+    .teaching-nav {
+      display: none;
+      flex-direction: column;
+      gap: 0.5rem;
+      padding-top: 0.5rem;
+      border-top: 1px solid var(--border);
+    }
+    .teaching-nav.visible { display: flex; }
+    .step-indicator {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--primary);
+      text-align: center;
+    }
+    .step-dots {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+    }
+    .step-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--border);
+      transition: all 0.2s;
+    }
+    .step-dot.active { background: var(--primary); transform: scale(1.2); }
+    .step-dot.done { background: var(--success); }
+
+    /* Explanation Panel */
+    .explanation-panel {
+      grid-column: 1 / -1;
+      background: var(--panel-bg);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      padding: 1rem 1.25rem;
+    }
+    .explanation-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 0.4rem;
+    }
+    .explanation-text {
+      font-size: 0.88rem;
+      line-height: 1.7;
+      color: var(--text);
+    }
+    .explanation-text .highlight {
+      background: var(--accent-light);
+      padding: 0.1rem 0.3rem;
+      border-radius: 3px;
+      font-weight: 600;
+    }
+    .explanation-text .equation {
+      display: inline-block;
+      background: #f1f5f9;
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      font-family: "Cambria Math", "Times New Roman", serif;
+      font-style: italic;
+      margin: 0 0.2rem;
+    }
+    .caveat {
+      margin-top: 0.6rem;
+      padding: 0.5rem 0.75rem;
+      background: #fff7ed;
+      border-left: 3px solid var(--accent);
+      border-radius: 0 6px 6px 0;
+      font-size: 0.8rem;
+      color: #92400e;
+    }
+
+    /* Simplification Disclaimer Panel */
+    .simplification-panel {
+      grid-column: 1 / -1;
+      background: var(--panel-bg);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .simplification-header {
+      padding: 0.6rem 1rem;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 600;
+      font-size: 0.85rem;
+      color: #92400e;
+      user-select: none;
+      background: #fffbeb;
+    }
+    .simplification-header:hover { background: #fef3c7; }
+    .simplification-header .simpl-icon { margin-right: 0.4rem; }
+    .simplification-body {
+      padding: 0 1rem 0.75rem;
+      font-size: 0.8rem;
+      line-height: 1.7;
+      color: var(--text-secondary);
+      display: none;
+    }
+    .simplification-body.open { display: block; }
+    .simpl-item {
+      margin-bottom: 0.55rem;
+      padding-left: 1.2rem;
+      position: relative;
+    }
+    .simpl-item::before {
+      content: '⚠';
+      position: absolute;
+      left: 0;
+      top: 0;
+      font-size: 0.75rem;
+      color: #d97706;
+    }
+    .simpl-item strong { color: #92400e; }
+
+    /* References Panel */
+    .references-panel {
+      grid-column: 1 / -1;
+      background: var(--panel-bg);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .references-header {
+      padding: 0.6rem 1rem;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 600;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      user-select: none;
+    }
+    .references-header:hover { background: var(--bg); }
+    .references-body {
+      padding: 0 1rem 0.75rem;
+      font-size: 0.78rem;
+      line-height: 1.6;
+      color: var(--text-secondary);
+      display: none;
+    }
+    .references-body.open { display: block; }
+    .ref-item { margin-bottom: 0.5rem; }
+    .ref-item .ref-tag {
+      display: inline-block;
+      background: var(--primary-light);
+      color: var(--primary);
+      padding: 0.05rem 0.3rem;
+      border-radius: 3px;
+      font-weight: 600;
+      font-size: 0.72rem;
+      margin-right: 0.3rem;
+    }
+    .ref-claim { color: var(--text); font-style: italic; }
+
+    /* What-if prompt */
+    .whatif {
+      margin-top: 0.5rem;
+      padding: 0.5rem 0.75rem;
+      background: var(--primary-light);
+      border-radius: 6px;
+      font-size: 0.82rem;
+      color: #1e40af;
+    }
+    .whatif strong { color: var(--primary); }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .main-layout {
+        grid-template-columns: 1fr;
+      }
+      .canvas-container { min-height: 350px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none !important; transition-duration: 0s !important; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <div class="header">
+    <div class="header-title">无机磷(Pi)在光合作用中的作用机制 <span>| Interactive Teaching Tool</span></div>
+    <div class="mode-toggle">
+      <button class="mode-btn active" id="btnTeaching" onclick="setMode('teaching')" aria-label="切换到教学模式">教学模式</button>
+      <button class="mode-btn" id="btnExploration" onclick="setMode('exploration')" aria-label="切换到探索模式">探索模式</button>
+    </div>
+  </div>
+
+  <!-- Main Layout -->
+  <div class="main-layout">
+    <!-- Canvas -->
+    <div class="canvas-container">
+      <canvas id="mainCanvas" aria-label="光合作用中无机磷作用机制的交互式可视化"></canvas>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls-panel">
+      <div class="controls-title">参数控制</div>
+
+      <div class="param-group">
+        <div class="param-label">
+          <span class="param-name">[Pi]细胞质</span>
+          <span class="param-value" id="valPi">5.0 mM</span>
+        </div>
+        <input type="range" id="sliderPi" min="0.1" max="25" step="0.1" value="5.0"
+               oninput="onParamChange()" aria-label="细胞质无机磷浓度">
+      </div>
+
+      <div class="param-group">
+        <div class="param-label">
+          <span class="param-name">光照强度</span>
+          <span class="param-value" id="valLight">500</span>
+        </div>
+        <input type="range" id="sliderLight" min="0" max="1500" step="10" value="500"
+               oninput="onParamChange()" aria-label="光照强度">
+      </div>
+
+      <div class="param-group">
+        <div class="param-label">
+          <span class="param-name">[CO₂]</span>
+          <span class="param-value" id="valCO2">400 ppm</span>
+        </div>
+        <input type="range" id="sliderCO2" min="50" max="1000" step="10" value="400"
+               oninput="onParamChange()" aria-label="CO2浓度">
+      </div>
+
+      <!-- Gauges -->
+      <div class="controls-title" style="margin-top:0.3rem;">实时代谢指标</div>
+      <div class="gauges-grid">
+        <div class="gauge-item">
+          <span class="gauge-label">ATP</span><span class="gauge-val" id="gATP">0</span>
+          <div class="gauge-bar"><div class="gauge-bar-fill" id="gATPbar" style="width:0%;background:#22c55e"></div></div>
+        </div>
+        <div class="gauge-item">
+          <span class="gauge-label">NADPH</span><span class="gauge-val" id="gNADPH">0</span>
+          <div class="gauge-bar"><div class="gauge-bar-fill" id="gNADPHbar" style="width:0%;background:#3b82f6"></div></div>
+        </div>
+        <div class="gauge-item">
+          <span class="gauge-label">TP(叶绿体)</span><span class="gauge-val" id="gTP">0</span>
+          <div class="gauge-bar"><div class="gauge-bar-fill" id="gTPbar" style="width:0%;background:#f59e0b"></div></div>
+        </div>
+        <div class="gauge-item">
+          <span class="gauge-label">RuBP</span><span class="gauge-val" id="gRuBP">0</span>
+          <div class="gauge-bar"><div class="gauge-bar-fill" id="gRuBPbar" style="width:0%;background:#8b5cf6"></div></div>
+        </div>
+        <div class="gauge-item">
+          <span class="gauge-label">淀粉合成</span><span class="gauge-val" id="gStarch">0</span>
+          <div class="gauge-bar"><div class="gauge-bar-fill" id="gStarchbar" style="width:0%;background:#ef4444"></div></div>
+        </div>
+        <div class="gauge-item">
+          <span class="gauge-label">蔗糖合成</span><span class="gauge-val" id="gSucrose">0</span>
+          <div class="gauge-bar"><div class="gauge-bar-fill" id="gSucrosebar" style="width:0%;background:#06b6d4"></div></div>
+        </div>
+        <div class="gauge-item">
+          <span class="gauge-label">CO₂同化速率</span><span class="gauge-val" id="gAssim">0</span>
+          <div class="gauge-bar"><div class="gauge-bar-fill" id="gAssimbar" style="width:0%;background:#22c55e"></div></div>
+        </div>
+        <div class="gauge-item">
+          <span class="gauge-label">Pi(基质)</span><span class="gauge-val" id="gPiStroma">0</span>
+          <div class="gauge-bar"><div class="gauge-bar-fill" id="gPiStromabar" style="width:0%;background:#f97316"></div></div>
+        </div>
+      </div>
+
+      <!-- Buttons -->
+      <div class="btn-row">
+        <button class="btn" onclick="resetParams()" aria-label="重置参数">重置</button>
+        <button class="btn btn-primary" id="btnPlayPause" onclick="togglePlay()" aria-label="播放/暂停">暂停</button>
+      </div>
+
+      <!-- Teaching Mode Nav -->
+      <div class="teaching-nav visible" id="teachingNav">
+        <div class="step-indicator" id="stepIndicator">步骤 1 / 5</div>
+        <div class="step-dots" id="stepDots"></div>
+        <div class="btn-row">
+          <button class="btn" id="btnPrev" onclick="prevStep()" aria-label="上一步">上一步</button>
+          <button class="btn btn-primary" id="btnNext" onclick="nextStep()" aria-label="下一步">下一步</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Explanation Panel -->
+    <div class="explanation-panel">
+      <div class="explanation-title" id="explanationTitle">光合磷酸化：Pi参与ATP合成</div>
+      <div class="explanation-text" id="explanationText"></div>
+      <div class="whatif" id="whatifPrompt" style="display:none;"></div>
+    </div>
+
+    <!-- Simplification Disclaimer Panel -->
+    <div class="simplification-panel">
+      <div class="simplification-header" onclick="toggleSimplification()">
+        <span><span class="simpl-icon">⚠</span>简化声明 — 本教学工具的模型简化说明</span>
+        <span id="simplArrow">▼</span>
+      </div>
+      <div class="simplification-body" id="simplBody">
+        <div class="simpl-item">
+          <strong>Calvin循环简化：</strong>完整的Calvin循环包含13步酶促反应（羧化、还原、再生3个阶段），本模型聚焦无机磷(Pi)调控的核心逻辑，将中间步骤合并为整体通量，未逐一模拟Rubisco、PGK、GAPDH、FBPase、SBPase、Ru5PK等酶的独立动力学。
+        </div>
+        <div class="simpl-item">
+          <strong>代谢动力学简化：</strong>采用Michaelis-Menten稳态近似计算各代谢通量，未包含代谢物浓度的动态时间过程。实际Pi缺乏后光合速率在1-2分钟内即显著下降（Heldt 1984），本模型展示的是稳态平衡值而非瞬态响应。
+        </div>
+        <div class="simpl-item">
+          <strong>TPT转运简化：</strong>磷酸丙糖/磷酸转运体(TPT)的1:1反向交换简化为单一速率方程（V = V<sub>max</sub>·[Pi]/(K<sub>m</sub>+[Pi])），未区分磷酸丙糖种类（DHAP vs GAP）的转运偏好，也未涵盖其他磷酸转运体（PPT、XPT）的底物特异性与生理角色。
+        </div>
+        <div class="simpl-item">
+          <strong>分区模型简化：</strong>仅考虑叶绿体基质和细胞质两个代谢分区，未包含液泡Pi库（可占细胞总Pi的80-90%）、内质网、线粒体等亚细胞结构的Pi交换，也未模拟Pi跨质膜的吸收与再分配过程。
+        </div>
+        <div class="simpl-item">
+          <strong>调控网络简化：</strong>未完整模拟果糖-2,6-二磷酸(F2,6BP)对蔗糖合成的精细调控、Rubisco光活化对Pi的依赖性、以及光呼吸对Pi循环的影响等次级调控通路。这些通路在特定条件下可显著改变Pi的分配格局。
+        </div>
+        <div class="simpl-item">
+          <strong>环境因子简化：</strong>仅以光照强度和CO₂浓度作为可调参数，未考虑温度（影响Rubisco催化速率与O₂/CO₂特异性）、水分胁迫（气孔限制）、氮素供应等环境因子对光合-Pi耦合系统的协同影响。
+        </div>
+        <div class="simpl-item">
+          <strong>数值为相对值：</strong>所有代谢指标（ATP、NADPH、TP、淀粉合成、蔗糖合成、CO₂同化速率等）均为相对单位，用于展示趋势方向和比例关系，不代表绝对浓度或速率。参数范围（如[Pi] 0.1-25 mM）参考了文献报道的生理范围，但模型输出仅供定性-半定量教学参考。
+        </div>
+        <div class="simpl-item">
+          <strong>淀粉/蔗糖分配简化：</strong>ADPG焦磷酸化酶的Pi抑制和3-PGA激活采用简化函数近似，未使用完整的别构动力学方程。蔗糖合成途径中F2,6BP的级联调控（通过激活PPi-果糖-6-磷酸1-磷酸转移酶）被省略。
+        </div>
+      </div>
+    </div>
+
+    <!-- References Panel -->
+    <div class="references-panel">
+      <div class="references-header" onclick="toggleReferences()">
+        <span>参考文献与知识来源</span>
+        <span id="refArrow">&#9660;</span>
+      </div>
+      <div class="references-body" id="refBody">
+        <div class="ref-item">
+          <span class="ref-tag">[1]</span>
+          Heldt HW et al., "Regulation of photosynthetic carbon metabolism during phosphate limitation of photosynthesis in isolated spinach chloroplasts", <em>Plant Physiology</em>, 1984.
+          <br><span class="ref-claim">验证主张: Pi缺乏使叶绿体ATP降至暗水平, 基质Pi降至0.2mM即限制ATP合成</span>
+          <br>URL: https://pubmed.ncbi.nlm.nih.gov/24430736/
+        </div>
+        <div class="ref-item">
+          <span class="ref-tag">[2]</span>
+          Lee Y et al., "Structure of the triose-phosphate/phosphate translocator reveals the basis of substrate specificity", <em>Nature Plants</em>, 3(10):825-832, 2017.
+          <br><span class="ref-claim">验证主张: TPT催化磷酸丙糖与Pi的严格1:1反向交换</span>
+          <br>URL: https://doi.org/10.1038/s41477-017-0022-8
+        </div>
+        <div class="ref-item">
+          <span class="ref-tag">[3]</span>
+          Stitt M, "Regulation of photosynthetic carbon assimilation at the cellular level: a review", <em>Botanica Acta</em>, 1994.
+          <br><span class="ref-claim">验证主张: F2,6BP是蔗糖合成的主要协调因子; Pi调控淀粉/蔗糖分配</span>
+          <br>URL: https://link.springer.com/article/10.1007/BF00049283
+        </div>
+        <div class="ref-item">
+          <span class="ref-tag">[4]</span>
+          Usuda H, "The Role of Orthophosphate in the Regulation of Photosynthesis in vivo", Springer, 1996.
+          <br><span class="ref-claim">验证主张: Pi是光合速率和磷酸丙糖分配的重要调节因子</span>
+          <br>URL: https://link.springer.com/chapter/10.1007/978-94-017-0516-5_68
+        </div>
+        <div class="ref-item">
+          <span class="ref-tag">[5]</span>
+          Suzuki Y et al., "Suppression of chloroplast triose phosphate isomerase evokes inorganic phosphate-limited photosynthesis in rice", <em>Plant Cell Physiol</em>, 2021.
+          <br><span class="ref-claim">验证主张: cpTPI不足引发Pi限制型光合作用, ATP减少, Calvin循环中间物积累</span>
+          <br>URL: https://pubmed.ncbi.nlm.nih.gov/34893891/
+        </div>
+        <div class="ref-item">
+          <span class="ref-tag">[6]</span>
+          浙江大学《植物生理学》课程教材, 第2章: 光合作用.
+          <br><span class="ref-claim">验证主张: 磷酸丙糖与Pi交换输出叶绿体; Pi缺乏时TP输出受阻, 促进淀粉合成</span>
+          <br>URL: http://ibi.zju.edu.cn/bioinplant/jpkc/res/c2.pdf
+        </div>
+        <div class="ref-item">
+          <span class="ref-tag">[7]</span>
+          CAS, "磷转运蛋白OsPHO1;2调控叶片光合速率和水稻产量", 2024.
+          <br><span class="ref-claim">验证主张: Pi缺乏抑制光合蛋白磷酸化、Calvin循环组分、ATP/NADPH合成及TP-Pi交换效率</span>
+          <br>URL: http://www.cas.ac.cn/syky/202408/t20240816_5028958.shtml
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function() {
+    'use strict';
+
+    // ========== STATE ==========
+    const state = {
+      piCyt: 5.0,       // mM, cytosol Pi
+      light: 500,       // umol/m2/s
+      co2: 400,         // ppm
+      playing: true,
+      mode: 'teaching', // 'teaching' | 'exploration'
+      step: 0,          // current teaching step (0-indexed)
+      time: 0,          // animation time
+      // Computed metabolic values
+      atp: 0,
+      nadph: 0,
+      tp: 0,            // triose phosphate in chloroplast
+      rubp: 0,
+      starch: 0,
+      sucrose: 0,
+      assimilation: 0,
+      piStroma: 0,
+      // Particles for animation
+      particles: []
+    };
+
+    // ========== TEACHING STEPS ==========
+    const teachingSteps = [
+      {
+        title: '光合磷酸化：Pi参与ATP合成',
+        pi: 5.0, light: 500, co2: 400,
+        text: '光合作用的<span class="highlight">光反应</span>中，光能驱动电子传递链，将H\u207A从基质泵入类囊体腔，形成跨膜质子梯度(\u0394pH)。ATP合酶利用该梯度催化 <span class="equation">ADP + Pi \u2192 ATP</span>。无机磷(Pi)是ATP合成的<span class="highlight">直接底物</span>，基质Pi浓度直接决定ATP产量。当基质Pi降至约0.2 mM时，ATP合成即受限制[1]。',
+        caveat: null,
+        whatif: null
+      },
+      {
+        title: 'Calvin循环：ATP/NADPH驱动CO\u2082固定',
+        pi: 5.0, light: 600, co2: 400,
+        text: '光反应产生的ATP和NADPH进入<span class="highlight">Calvin循环</span>（暗反应/碳同化）。CO\u2082被RuBP羧化酶/加氧酶(Rubisco)固定为3-磷酸甘油酸(PGA)，再由ATP和NADPH还原为<span class="highlight">磷酸丙糖(TP)</span>。部分TP通过一系列反应再生RuBP（需额外ATP），其余TP用于合成淀粉或输出合成蔗糖。整个循环每固定3分子CO\u2082消耗<span class="equation">9 ATP + 6 NADPH</span>。',
+        caveat: '本模型简化了Calvin循环的完整酶促反应步骤，聚焦Pi调控的核心逻辑。完整酶学参见[6]。',
+        whatif: null
+      },
+      {
+        title: 'TPT转运体：Pi/TP 1:1反向交换',
+        pi: 5.0, light: 500, co2: 400,
+        text: '叶绿体内被膜上的<span class="highlight">磷酸丙糖/磷酸转运体(TPT)</span>催化TP与Pi的<span class="highlight">严格1:1反向交换</span>[2]。每输出1分子TP到细胞质，就输入1分子Pi到叶绿体基质。这一交换是光合产物输出的<span class="highlight">关键枢纽</span>：细胞质Pi充足时，TP顺畅输出用于蔗糖合成，同时Pi回输基质参与ATP再生；Pi不足时，交换受阻，TP滞留叶绿体内。',
+        caveat: null,
+        whatif: '<strong>试一试：</strong>将[Pi]细胞质降至1 mM以下，观察TP输出和Pi回输如何变化。'
+      },
+      {
+        title: '产物分配：Pi浓度调控蔗糖vs淀粉',
+        pi: 5.0, light: 500, co2: 400,
+        text: 'Pi浓度是<span class="highlight">淀粉与蔗糖合成竞争分配</span>的核心开关[3][6]：<br>\u2460 <span class="highlight">高Pi（细胞质）</span>：TPT交换活跃，TP大量输出\u2192细胞质中蔗糖合成增加；ADPG焦磷酸化酶受Pi抑制\u2192淀粉合成减少。<br>\u2461 <span class="highlight">低Pi（细胞质）</span>：TP输出受阻，叶绿体内TP积累\u2192ADPG焦磷酸化酶被3-PGA激活\u2192<span class="highlight">淀粉合成增加</span>，蔗糖合成减少。<br>白天PGA/Pi比值高\u2192合成淀粉；夜晚Pi积累\u2192抑制淀粉合成，转而合成蔗糖。',
+        caveat: null,
+        whatif: '<strong>试一试：</strong>对比[Pi]=1 mM和[Pi]=20 mM，观察淀粉/蔗糖合成比例的翻转。'
+      },
+      {
+        title: 'Pi缺乏的综合效应：光合受限的完整因果链',
+        pi: 0.5, light: 500, co2: 400,
+        text: 'Pi缺乏引发<span class="highlight">级联抑制效应</span>[1][5][7]：<br>\u2460 基质Pi不足 \u2192 ATP合成受限 \u2192 <span class="highlight">光反应受限</span>（电子传递反馈抑制）<br>\u2461 ATP不足 \u2192 PGA还原和RuBP再生受阻 \u2192 <span class="highlight">Calvin循环减速</span><br>\u2462 TP输出受阻 \u2192 蔗糖合成减少 \u2192 Pi再生（蔗糖合成释放Pi）减少 \u2192 <span class="highlight">正反馈加剧Pi匮乏</span><br>\u2463 FBPase和Rubisco光活化降低 \u2192 进一步抑制碳同化<br>这是高CO\u2082条件下光合作用受限的重要机制[5]。',
+        caveat: '本模型将Pi缺乏的动态响应简化为稳态近似，实际中Pi缺乏后光合速率在1-2分钟内即显著下降[1]。',
+        whatif: '<strong>试一试：</strong>将[Pi]从5 mM缓慢降至0.5 mM，观察ATP、CO\u2082同化速率和蔗糖合成的同步下降，以及淀粉合成的代偿性上升。'
+      }
+    ];
+
+    // ========== METABOLIC MODEL ==========
+    function computeMetabolism() {
+      const piCyt = state.piCyt;
+      const light = state.light;
+      const co2 = state.co2;
+
+      // Light reaction: ATP and NADPH production
+      // Saturating curve with Pi dependence
+      const lightFactor = light / (light + 200); // half-sat at 200 umol/m2/s
+      const piStroma = piCyt * 0.6 + 1.0; // stroma Pi roughly proportional to cytosol Pi + basal
+      const piFactor = piStroma / (piStroma + 0.5); // Km(Pi) ~ 0.5 mM for ATP synthase
+
+      const maxATP = 12.0; // relative units
+      const maxNADPH = 8.0;
+      state.atp = maxATP * lightFactor * piFactor;
+      state.nadph = maxNADPH * lightFactor; // NADPH less Pi-dependent
+      state.piStroma = piStroma;
+
+      // Calvin cycle
+      const atpAvail = state.atp / maxATP;
+      const nadphAvail = state.nadph / maxNADPH;
+      const co2Factor = co2 / (co2 + 150); // Rubisco CO2 saturation
+
+      const calvinRate = Math.min(atpAvail, nadphAvail) * co2Factor;
+
+      // Triose phosphate production
+      const maxTP = 10.0;
+      state.tp = maxTP * calvinRate;
+
+      // TPT exchange rate: depends on cytosol Pi availability
+      // Michaelis-Menten: V = Vmax * [Pi]cyt / (Km + [Pi]cyt)
+      const tptKm = 2.0; // mM
+      const tptVmax = 1.0;
+      const tptRate = tptVmax * piCyt / (tptKm + piCyt);
+
+      // TP export fraction
+      const tpExportFraction = tptRate;
+
+      // Sucrose synthesis (in cytosol, from exported TP)
+      const maxSucrose = 8.0;
+      state.sucrose = maxSucrose * state.tp / maxTP * tpExportFraction;
+
+      // Starch synthesis (in chloroplast, from retained TP)
+      // ADPG PPase activated by PGA, inhibited by Pi
+      const pgaLevel = state.tp * 0.3; // PGA proportional to TP
+      const piInhibition = 1.0 / (1.0 + piCyt / 3.0); // Pi inhibits starch synthesis
+      const retainedTP = state.tp * (1.0 - tpExportFraction);
+      const maxStarch = 8.0;
+      state.starch = maxStarch * (retainedTP / maxTP + pgaLevel / maxTP * piInhibition * 0.5);
+
+      // RuBP regeneration
+      const maxRuBP = 10.0;
+      state.rubp = maxRuBP * atpAvail * calvinRate * 0.8 + maxRuBP * 0.1;
+
+      // CO2 assimilation rate (relative, umol/m2/s)
+      state.assimilation = 30.0 * calvinRate;
+
+      // Clamp values
+      state.atp = Math.max(0, state.atp);
+      state.nadph = Math.max(0, state.nadph);
+      state.tp = Math.max(0, state.tp);
+      state.rubp = Math.max(0, Math.min(maxRuBP, state.rubp));
+      state.starch = Math.max(0, Math.min(maxStarch, state.starch));
+      state.sucrose = Math.max(0, Math.min(maxSucrose, state.sucrose));
+      state.assimilation = Math.max(0, state.assimilation);
+    }
+
+    // ========== UI UPDATES ==========
+    function updateGauges() {
+      const set = (id, val, max) => {
+        const el = document.getElementById(id);
+        const bar = document.getElementById(id + 'bar');
+        if (el) el.textContent = val.toFixed(1);
+        if (bar) bar.style.width = Math.min(100, (val / max) * 100) + '%';
+      };
+      set('gATP', state.atp, 12);
+      set('gNADPH', state.nadph, 8);
+      set('gTP', state.tp, 10);
+      set('gRuBP', state.rubp, 10);
+      set('gStarch', state.starch, 8);
+      set('gSucrose', state.sucrose, 8);
+      set('gAssim', state.assimilation, 30);
+      set('gPiStroma', state.piStroma, 20);
+
+      // Color coding for Pi stress
+      const piBar = document.getElementById('gPiStromabar');
+      if (state.piStroma < 1.5) {
+        piBar.style.background = '#ef4444';
+      } else if (state.piStroma < 3) {
+        piBar.style.background = '#f59e0b';
+      } else {
+        piBar.style.background = '#f97316';
+      }
+    }
+
+    function updateExplanation() {
+      const titleEl = document.getElementById('explanationTitle');
+      const textEl = document.getElementById('explanationText');
+      const caveatEl = document.querySelector('.caveat');
+      const whatifEl = document.getElementById('whatifPrompt');
+
+      if (state.mode === 'teaching') {
+        const step = teachingSteps[state.step];
+        titleEl.textContent = step.title;
+        textEl.innerHTML = step.text;
+
+        // Caveat
+        if (step.caveat) {
+          if (!caveatEl) {
+            const c = document.createElement('div');
+            c.className = 'caveat';
+            textEl.parentNode.appendChild(c);
+          }
+          const c = document.querySelector('.caveat');
+          c.textContent = step.caveat;
+          c.style.display = 'block';
+        } else if (caveatEl) {
+          caveatEl.style.display = 'none';
+        }
+
+        // What-if
+        if (step.whatif) {
+          whatifEl.innerHTML = step.whatif;
+          whatifEl.style.display = 'block';
+        } else {
+          whatifEl.style.display = 'none';
+        }
+      } else {
+        // Exploration mode: dynamic explanation
+        titleEl.textContent = '探索模式：自由调节参数观察响应';
+        let desc = '';
+        const piStatus = state.piStroma < 1.5 ? '<span class="highlight" style="background:#fee2e2;">Pi严重不足</span>' :
+                         state.piStroma < 3 ? '<span class="highlight" style="background:#fef3c7;">Pi偏低</span>' :
+                         '<span class="highlight">Pi充足</span>';
+        desc += `当前状态：${piStatus}，基质[Pi] = ${state.piStroma.toFixed(1)} mM。`;
+
+        if (state.piStroma < 1.5) {
+          desc += ' ATP合成严重受限，Calvin循环减速，CO\u2082同化速率显著下降。TP输出受阻，淀粉合成代偿性增强。';
+        } else if (state.piStroma < 3) {
+          desc += ' ATP合成部分受限，蔗糖合成开始下降，淀粉合成比例上升。';
+        } else {
+          desc += ` ATP合成正常，蔗糖/淀粉分配比 = ${(state.sucrose / Math.max(0.01, state.starch)).toFixed(2)}。`;
+        }
+        desc += `<br>CO\u2082同化速率 = ${state.assimilation.toFixed(1)} \u03BCmol\u00B7m\u207B\u00B2\u00B7s\u207B\u00B9。`;
+        textEl.innerHTML = desc;
+
+        if (caveatEl) caveatEl.style.display = 'none';
+        whatifEl.innerHTML = '<strong>试一试：</strong>将[Pi]细胞质降至0.5 mM以下，或升高CO\u2082至800 ppm以上，观察Pi限制型光合作用的特征表现。';
+        whatifEl.style.display = 'block';
+      }
+    }
+
+    // ========== CANVAS RENDERING ==========
+    const canvas = document.getElementById('mainCanvas');
+    const ctx = canvas.getContext('2d');
+    let W, H;
+
+    function resizeCanvas() {
+      const container = canvas.parentElement;
+      const dpr = window.devicePixelRatio || 1;
+      W = container.clientWidth - 16;
+      H = Math.max(460, container.clientHeight - 16);
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+      canvas.style.width = W + 'px';
+      canvas.style.height = H + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    // Particle system for metabolite flow
+    function spawnParticle(type, x, y, tx, ty, color, size) {
+      state.particles.push({
+        type, x, y, tx, ty, color,
+        size: size || 4,
+        progress: 0,
+        speed: 0.008 + Math.random() * 0.006,
+        alive: true
+      });
+    }
+
+    function updateParticles() {
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const p = state.particles[i];
+        p.progress += p.speed;
+        if (p.progress >= 1) {
+          p.alive = false;
+          state.particles.splice(i, 1);
+        }
+      }
+    }
+
+    function drawParticles() {
+      for (const p of state.particles) {
+        const t = p.progress;
+        const ease = t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t+2, 2)/2;
+        const px = p.x + (p.tx - p.x) * ease;
+        const py = p.y + (p.ty - p.y) * ease;
+        ctx.beginPath();
+        ctx.arc(px, py, p.size, 0, Math.PI * 2);
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = 0.7 + 0.3 * Math.sin(t * Math.PI);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    // Spawn particles based on current state
+    let spawnTimer = 0;
+    function spawnMetaboliteParticles() {
+      spawnTimer++;
+      if (spawnTimer % 6 !== 0) return;
+
+      const lightF = state.light / (state.light + 200);
+      const tptRate = state.piCyt / (state.piCyt + 2.0);
+
+      // Layout coordinates (will be set in render)
+      const cx = W * 0.35; // chloroplast center x
+      const cy = H * 0.5;
+      const cW = W * 0.55; // chloroplast width
+      const cH = H * 0.75; // chloroplast height
+
+      // Thylakoid region
+      const thx = cx - cW * 0.15;
+      const thy = cy - cH * 0.15;
+
+      // Stroma region
+      const sx = cx + cW * 0.05;
+      const sy = cy + cH * 0.05;
+
+      // Cytosol region (right side)
+      const cyx = W * 0.78;
+      const cyy = H * 0.5;
+
+      // TPT location (right edge of chloroplast)
+      const tptx = cx + cW * 0.42;
+      const tpty = cy;
+
+      // 1. Light -> Thylakoid (photons)
+      if (lightF > 0.05) {
+        if (Math.random() < lightF * 0.5) {
+          spawnParticle('photon',
+            cx - cW * 0.4, thy + (Math.random()-0.5)*cH*0.3,
+            thx + (Math.random()-0.5)*cW*0.15, thy + (Math.random()-0.5)*cH*0.2,
+            '#fbbf24', 3
+          );
+        }
+      }
+
+      // 2. Thylakoid -> Stroma: ATP (green)
+      if (state.atp > 0.5) {
+        if (Math.random() < state.atp / 12 * 0.4) {
+          spawnParticle('atp',
+            thx + (Math.random()-0.5)*cW*0.1, thy + (Math.random()-0.5)*cH*0.15,
+            sx + (Math.random()-0.5)*cW*0.2, sy + (Math.random()-0.5)*cH*0.2,
+            '#22c55e', 4
+          );
+        }
+      }
+
+      // 3. Thylakoid -> Stroma: NADPH (blue)
+      if (state.nadph > 0.5) {
+        if (Math.random() < state.nadph / 8 * 0.3) {
+          spawnParticle('nadph',
+            thx + (Math.random()-0.5)*cW*0.1, thy + (Math.random()-0.5)*cH*0.15,
+            sx + (Math.random()-0.5)*cW*0.15, sy + (Math.random()-0.5)*cH*0.15,
+            '#3b82f6', 3.5
+          );
+        }
+      }
+
+      // 4. CO2 -> Stroma (Calvin cycle)
+      if (state.assimilation > 1) {
+        if (Math.random() < state.assimilation / 30 * 0.3) {
+          spawnParticle('co2',
+            cx - cW * 0.45, sy + (Math.random()-0.5)*cH*0.2,
+            sx + (Math.random()-0.5)*cW*0.15, sy + (Math.random()-0.5)*cH*0.15,
+            '#94a3b8', 3
+          );
+        }
+      }
+
+      // 5. TPT: TP out (orange) and Pi in (red-orange)
+      if (tptRate > 0.05 && state.tp > 0.5) {
+        // TP export
+        if (Math.random() < tptRate * state.tp / 10 * 0.5) {
+          spawnParticle('tp_out',
+            tptx - 20, tpty + (Math.random()-0.5)*30,
+            cyx + (Math.random()-0.5)*40, cyy + (Math.random()-0.5)*60,
+            '#f59e0b', 4
+          );
+        }
+        // Pi import
+        if (Math.random() < tptRate * 0.4) {
+          spawnParticle('pi_in',
+            cyx - 20, cyy + (Math.random()-0.5)*30,
+            tptx - 10, tpty + (Math.random()-0.5)*20,
+            '#f97316', 3.5
+          );
+        }
+      }
+
+      // 6. Starch synthesis (red, stays in chloroplast)
+      if (state.starch > 1) {
+        if (Math.random() < state.starch / 8 * 0.15) {
+          spawnParticle('starch',
+            sx + (Math.random()-0.5)*cW*0.1, sy + cH*0.15,
+            sx - cW*0.05, sy + cH*0.25,
+            '#ef4444', 5
+          );
+        }
+      }
+
+      // 7. Sucrose synthesis (cyan, in cytosol)
+      if (state.sucrose > 0.5) {
+        if (Math.random() < state.sucrose / 8 * 0.2) {
+          spawnParticle('sucrose',
+            cyx + (Math.random()-0.5)*20, cyy - 20,
+            cyx + 30, cyy + 40 + Math.random()*30,
+            '#06b6d4', 4.5
+          );
+        }
+      }
+    }
+
+    function render() {
+      ctx.clearRect(0, 0, W, H);
+
+      const cx = W * 0.35;
+      const cy = H * 0.5;
+      const cW = W * 0.55;
+      const cH = H * 0.75;
+
+      // === CYTOSOL (right region) ===
+      ctx.fillStyle = '#eff6ff';
+      ctx.strokeStyle = '#93c5fd';
+      ctx.lineWidth = 2;
+      const cytosolX = cx + cW * 0.4;
+      const cytosolW = W - cytosolX - 10;
+      roundRect(ctx, cytosolX, 15, cytosolW, H - 30, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      // Cytosol label
+      ctx.fillStyle = '#3b82f6';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('细胞质', cytosolX + cytosolW/2, 35);
+
+      // Pi concentration in cytosol
+      ctx.font = '11px sans-serif';
+      ctx.fillStyle = '#f97316';
+      ctx.fillText('[Pi] = ' + state.piCyt.toFixed(1) + ' mM', cytosolX + cytosolW/2, 52);
+
+      // Sucrose indicator
+      if (state.sucrose > 0.5) {
+        ctx.fillStyle = '#06b6d4';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.fillText('蔗糖合成', cytosolX + cytosolW/2, H - 60);
+        ctx.font = '11px sans-serif';
+        ctx.fillText(state.sucrose.toFixed(1) + ' (相对值)', cytosolX + cytosolW/2, H - 45);
+      }
+
+      // === CHLOROPLAST (main region) ===
+      // Outer envelope
+      ctx.fillStyle = '#dcfce7';
+      ctx.strokeStyle = '#22c55e';
+      ctx.lineWidth = 3;
+      roundRect(ctx, cx - cW*0.45, cy - cH*0.45, cW*0.9, cH*0.9, 20);
+      ctx.fill();
+      ctx.stroke();
+
+      // Chloroplast label
+      ctx.fillStyle = '#15803d';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('叶绿体', cx - cW*0.05, cy - cH*0.38);
+
+      // Inner envelope (dashed)
+      ctx.setLineDash([6, 4]);
+      ctx.strokeStyle = '#86efac';
+      ctx.lineWidth = 1.5;
+      roundRect(ctx, cx - cW*0.42, cy - cH*0.42, cW*0.84, cH*0.84, 16);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // === THYLAKOID ===
+      const thx = cx - cW * 0.2;
+      const thy = cy - cH * 0.25;
+      const thw = cW * 0.35;
+      const thh = cH * 0.35;
+
+      // Thylakoid stack (grana)
+      ctx.fillStyle = '#fef9c3';
+      ctx.strokeStyle = '#eab308';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 5; i++) {
+        const yoff = i * thh * 0.18;
+        roundRect(ctx, thx, thy + yoff, thw, thh * 0.15, 4);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Thylakoid label
+      ctx.fillStyle = '#a16207';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('类囊体', thx + thw/2, thy - 8);
+
+      // Light arrows hitting thylakoid
+      if (state.light > 50) {
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 3]);
+        for (let i = 0; i < 3; i++) {
+          const lx = thx + thw * (0.2 + i * 0.3);
+          ctx.beginPath();
+          ctx.moveTo(lx, thy - 30);
+          ctx.lineTo(lx, thy - 5);
+          ctx.stroke();
+          // Arrowhead
+          ctx.beginPath();
+          ctx.moveTo(lx, thy - 5);
+          ctx.lineTo(lx - 4, thy - 12);
+          ctx.moveTo(lx, thy - 5);
+          ctx.lineTo(lx + 4, thy - 12);
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#ca8a04';
+        ctx.font = '10px sans-serif';
+        ctx.fillText('hv', thx + thw/2, thy - 35);
+      }
+
+      // H+ gradient indicator
+      if (state.atp > 1) {
+        ctx.fillStyle = '#dc2626';
+        ctx.font = '10px sans-serif';
+        ctx.fillText('H\u207A', thx + thw/2 - 15, thy + thh * 0.5);
+        ctx.fillStyle = '#16a34a';
+        ctx.fillText('OH\u207B', thx + thw/2 + 10, thy + thh * 0.5);
+      }
+
+      // === STROMA REGION ===
+      const sx = cx + cW * 0.05;
+      const sy = cy + cH * 0.0;
+
+      // Stroma label
+      ctx.fillStyle = '#166534';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('基质', sx + cW*0.1, sy - cH*0.15);
+
+      // Calvin cycle circle
+      const ccx = sx + cW * 0.1;
+      const ccy = sy + cH * 0.05;
+      const ccr = Math.min(cW, cH) * 0.12;
+
+      ctx.strokeStyle = state.assimilation > 5 ? '#22c55e' : '#94a3b8';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(ccx, ccy, ccr, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Calvin cycle label
+      ctx.fillStyle = '#15803d';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.fillText('Calvin', ccx, ccy - 4);
+      ctx.font = '10px sans-serif';
+      ctx.fillText('循环', ccx, ccy + 10);
+
+      // CO2 arrow into Calvin cycle
+      if (state.assimilation > 1) {
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(ccx - ccr - 30, ccy);
+        ctx.lineTo(ccx - ccr - 5, ccy);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(ccx - ccr - 5, ccy);
+        ctx.lineTo(ccx - ccr - 12, ccy - 4);
+        ctx.moveTo(ccx - ccr - 5, ccy);
+        ctx.lineTo(ccx - ccr - 12, ccy + 4);
+        ctx.stroke();
+        ctx.fillStyle = '#64748b';
+        ctx.font = '10px sans-serif';
+        ctx.fillText('CO\u2082', ccx - ccr - 40, ccy + 4);
+      }
+
+      // ATP + NADPH arrows from thylakoid to Calvin
+      if (state.atp > 1) {
+        ctx.strokeStyle = '#22c55e';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([3, 2]);
+        ctx.beginPath();
+        ctx.moveTo(thx + thw, thy + thh*0.4);
+        ctx.lineTo(ccx - ccr, ccy - 10);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#22c55e';
+        ctx.font = '9px sans-serif';
+        ctx.fillText('ATP', (thx + thw + ccx - ccr)/2 - 15, (thy + thh*0.4 + ccy - 10)/2 - 5);
+      }
+      if (state.nadph > 1) {
+        ctx.strokeStyle = '#3b82f6';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([3, 2]);
+        ctx.beginPath();
+        ctx.moveTo(thx + thw, thy + thh*0.5);
+        ctx.lineTo(ccx - ccr, ccy + 10);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#3b82f6';
+        ctx.font = '9px sans-serif';
+        ctx.fillText('NADPH', (thx + thw + ccx - ccr)/2 - 10, (thy + thh*0.5 + ccy + 10)/2 + 10);
+      }
+
+      // Pi in stroma
+      ctx.fillStyle = '#f97316';
+      ctx.font = '11px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('Pi(基质)=' + state.piStroma.toFixed(1) + 'mM', sx - cW*0.05, sy + cH*0.3);
+
+      // ATP synthesis equation
+      if (state.atp > 0.5) {
+        ctx.fillStyle = '#166534';
+        ctx.font = '10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('ADP + Pi \u2192 ATP', thx + thw/2, thy + thh + 15);
+      }
+
+      // === TPT TRANSLOCATOR ===
+      const tptx = cx + cW * 0.38;
+      const tpty = cy;
+      const tptW = 30;
+      const tptH = 60;
+
+      // TPT channel
+      const tptActive = state.piCyt > 0.5;
+      ctx.fillStyle = tptActive ? '#fef3c7' : '#fee2e2';
+      ctx.strokeStyle = tptActive ? '#f59e0b' : '#ef4444';
+      ctx.lineWidth = 2;
+      roundRect(ctx, tptx - tptW/2, tpty - tptH/2, tptW, tptH, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      // TPT label
+      ctx.fillStyle = '#92400e';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('TPT', tptx, tpty - 3);
+      ctx.font = '8px sans-serif';
+      ctx.fillText('1:1', tptx, tpty + 9);
+      ctx.fillText('交换', tptx, tpty + 19);
+
+      // Arrows: TP out, Pi in
+      if (tptActive && state.tp > 0.5) {
+        // TP out arrow (right)
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(tptx + tptW/2 + 2, tpty - 8);
+        ctx.lineTo(tptx + tptW/2 + 20, tpty - 8);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(tptx + tptW/2 + 20, tpty - 8);
+        ctx.lineTo(tptx + tptW/2 + 14, tpty - 12);
+        ctx.moveTo(tptx + tptW/2 + 20, tpty - 8);
+        ctx.lineTo(tptx + tptW/2 + 14, tpty - 4);
+        ctx.stroke();
+        ctx.fillStyle = '#f59e0b';
+        ctx.font = '9px sans-serif';
+        ctx.fillText('TP\u2192', tptx + tptW/2 + 10, tpty - 14);
+
+        // Pi in arrow (left)
+        ctx.strokeStyle = '#f97316';
+        ctx.beginPath();
+        ctx.moveTo(tptx + tptW/2 + 20, tpty + 8);
+        ctx.lineTo(tptx + tptW/2 + 2, tpty + 8);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(tptx + tptW/2 + 2, tpty + 8);
+        ctx.lineTo(tptx + tptW/2 + 8, tpty + 4);
+        ctx.moveTo(tptx + tptW/2 + 2, tpty + 8);
+        ctx.lineTo(tptx + tptW/2 + 8, tpty + 12);
+        ctx.stroke();
+        ctx.fillStyle = '#f97316';
+        ctx.fillText('\u2190Pi', tptx + tptW/2 + 10, tpty + 20);
+      }
+
+      // === STARCH (in chloroplast, bottom-left) ===
+      if (state.starch > 0.5) {
+        const stx = cx - cW * 0.15;
+        const sty = cy + cH * 0.28;
+        const stSize = 8 + state.starch * 2;
+        ctx.fillStyle = '#ef4444';
+        ctx.globalAlpha = 0.6 + state.starch / 8 * 0.4;
+        ctx.beginPath();
+        ctx.arc(stx, sty, stSize, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#991b1b';
+        ctx.font = '10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('淀粉', stx, sty + stSize + 12);
+      }
+
+      // === Pi STRESS WARNING ===
+      if (state.piStroma < 1.5) {
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.1)';
+        ctx.fillRect(cx - cW*0.45, cy - cH*0.45, cW*0.9, cH*0.9);
+        ctx.fillStyle = '#dc2626';
+        ctx.font = 'bold 13px sans-serif';
+        ctx.textAlign = 'center';
+        const warningY = cy + cH * 0.4;
+        ctx.fillText('\u26A0 Pi缺乏：ATP合成受限', cx, warningY);
+        ctx.font = '11px sans-serif';
+        ctx.fillText('Calvin循环减速 \u2192 CO\u2082同化下降', cx, warningY + 18);
+      }
+
+      // === Draw particles ===
+      drawParticles();
+
+      // === Legend ===
+      const legX = 15;
+      const legY = H - 100;
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      roundRect(ctx, legX, legY, 120, 90, 8);
+      ctx.fill();
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1;
+      roundRect(ctx, legX, legY, 120, 90, 8);
+      ctx.stroke();
+
+      const legends = [
+        ['#22c55e', 'ATP'], ['#3b82f6', 'NADPH'],
+        ['#f59e0b', 'TP(输出)'], ['#f97316', 'Pi(输入)'],
+        ['#ef4444', '淀粉'], ['#06b6d4', '蔗糖']
+      ];
+      ctx.font = '10px sans-serif';
+      ctx.textAlign = 'left';
+      for (let i = 0; i < legends.length; i++) {
+        const ly = legY + 14 + i * 13;
+        ctx.fillStyle = legends[i][0];
+        ctx.beginPath();
+        ctx.arc(legX + 12, ly, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#475569';
+        ctx.fillText(legends[i][1], legX + 22, ly + 3);
+      }
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    // ========== ANIMATION LOOP ==========
+    let animId;
+    function animate() {
+      if (state.playing) {
+        state.time++;
+        computeMetabolism();
+        spawnMetaboliteParticles();
+        updateParticles();
+      }
+      render();
+      updateGauges();
+      animId = requestAnimationFrame(animate);
+    }
+
+    // ========== MODE & CONTROLS ==========
+    function setMode(mode) {
+      state.mode = mode;
+      document.getElementById('btnTeaching').classList.toggle('active', mode === 'teaching');
+      document.getElementById('btnExploration').classList.toggle('active', mode === 'exploration');
+      document.getElementById('teachingNav').classList.toggle('visible', mode === 'teaching');
+
+      const sliders = [document.getElementById('sliderPi'), document.getElementById('sliderLight'), document.getElementById('sliderCO2')];
+      if (mode === 'teaching') {
+        // Set params to current step
+        applyStepParams(state.step);
+        sliders.forEach(s => s.disabled = true);
+      } else {
+        sliders.forEach(s => s.disabled = false);
+      }
+      updateExplanation();
+    }
+
+    function applyStepParams(stepIdx) {
+      const step = teachingSteps[stepIdx];
+      state.piCyt = step.pi;
+      state.light = step.light;
+      state.co2 = step.co2;
+      document.getElementById('sliderPi').value = step.pi;
+      document.getElementById('sliderLight').value = step.light;
+      document.getElementById('sliderCO2').value = step.co2;
+      updateParamDisplay();
+    }
+
+    function updateParamDisplay() {
+      document.getElementById('valPi').textContent = state.piCyt.toFixed(1) + ' mM';
+      document.getElementById('valLight').textContent = state.light.toFixed(0);
+      document.getElementById('valCO2').textContent = state.co2.toFixed(0) + ' ppm';
+    }
+
+    window.onParamChange = function() {
+      state.piCyt = parseFloat(document.getElementById('sliderPi').value);
+      state.light = parseFloat(document.getElementById('sliderLight').value);
+      state.co2 = parseFloat(document.getElementById('sliderCO2').value);
+      updateParamDisplay();
+      computeMetabolism();
+      updateExplanation();
+    };
+
+    window.setMode = setMode;
+
+    window.togglePlay = function() {
+      state.playing = !state.playing;
+      document.getElementById('btnPlayPause').textContent = state.playing ? '暂停' : '播放';
+    };
+
+    window.resetParams = function() {
+      if (state.mode === 'teaching') {
+        applyStepParams(state.step);
+      } else {
+        state.piCyt = 5.0; state.light = 500; state.co2 = 400;
+        document.getElementById('sliderPi').value = 5.0;
+        document.getElementById('sliderLight').value = 500;
+        document.getElementById('sliderCO2').value = 400;
+        updateParamDisplay();
+      }
+      state.particles = [];
+    };
+
+    // Teaching step navigation
+    window.nextStep = function() {
+      if (state.step < teachingSteps.length - 1) {
+        state.step++;
+        applyStepParams(state.step);
+        updateStepUI();
+        updateExplanation();
+      }
+    };
+    window.prevStep = function() {
+      if (state.step > 0) {
+        state.step--;
+        applyStepParams(state.step);
+        updateStepUI();
+        updateExplanation();
+      }
+    };
+
+    function updateStepUI() {
+      document.getElementById('stepIndicator').textContent = `\u6B65\u9AA4 ${state.step + 1} / ${teachingSteps.length}`;
+      const dotsEl = document.getElementById('stepDots');
+      dotsEl.innerHTML = '';
+      for (let i = 0; i < teachingSteps.length; i++) {
+        const dot = document.createElement('div');
+        dot.className = 'step-dot' + (i === state.step ? ' active' : '') + (i < state.step ? ' done' : '');
+        dotsEl.appendChild(dot);
+      }
+      document.getElementById('btnPrev').disabled = state.step === 0;
+      document.getElementById('btnNext').disabled = state.step === teachingSteps.length - 1;
+    }
+
+    window.toggleReferences = function() {
+      const body = document.getElementById('refBody');
+      const arrow = document.getElementById('refArrow');
+      body.classList.toggle('open');
+      arrow.textContent = body.classList.contains('open') ? '\u25B2' : '\u25BC';
+    };
+
+    window.toggleSimplification = function() {
+      const body = document.getElementById('simplBody');
+      const arrow = document.getElementById('simplArrow');
+      body.classList.toggle('open');
+      arrow.textContent = body.classList.contains('open') ? '\u25B2' : '\u25BC';
+    };
+
+    // ========== INIT ==========
+    function init() {
+      resizeCanvas();
+      window.addEventListener('resize', () => { resizeCanvas(); render(); });
+
+      computeMetabolism();
+      updateStepUI();
+      updateExplanation();
+      setMode('teaching');
+      animate();
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', init);
+    } else {
+      init();
+    }
+  })();
+  </script>
+</body>
+</html>

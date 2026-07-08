@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>简谐运动 · 交互式教学工具</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0f172a;--surface:#1e293b;--surface2:#334155;--border:#475569;
+  --text:#e2e8f0;--text2:#94a3b8;--accent:#38bdf8;--accent2:#818cf8;
+  --green:#4ade80;--orange:#fb923c;--red:#f87171;--yellow:#facc15;
+  --radius:12px;--pad:16px;--shadow:0 4px 24px rgba(0,0,0,.35);
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+}
+html{font-size:16px;scroll-behavior:smooth}
+body{font-family:var(--font);background:var(--bg);color:var(--text);line-height:1.6;min-height:100vh;overflow-x:hidden}
+h1,h2,h3{line-height:1.3}
+button{font-family:inherit;cursor:pointer;border:none;outline:none}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;background:var(--surface2);border-radius:3px;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--accent);cursor:pointer;border:2px solid var(--bg)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--accent);cursor:pointer;border:2px solid var(--bg)}
+input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* Layout */
+.app-header{text-align:center;padding:20px var(--pad) 12px;border-bottom:1px solid var(--surface2)}
+.app-header h1{font-size:1.6rem;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.app-header p{color:var(--text2);font-size:.85rem;margin-top:4px}
+.main-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;padding:16px;max-width:1400px;margin:0 auto}
+@media(max-width:900px){.main-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:500px){.main-grid{padding:8px;gap:8px}.app-header h1{font-size:1.3rem}}
+
+/* Panels */
+.panel{background:var(--surface);border-radius:var(--radius);padding:var(--pad);box-shadow:var(--shadow);border:1px solid var(--surface2)}
+.panel-title{font-size:1rem;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.panel-title .icon{font-size:1.1rem}
+
+/* Mode Switch */
+.mode-switch{display:flex;gap:8px;margin-bottom:14px}
+.mode-btn{flex:1;padding:8px 12px;border-radius:8px;font-size:.85rem;font-weight:600;background:var(--surface2);color:var(--text2);transition:all .2s}
+.mode-btn.active{background:var(--accent);color:var(--bg)}
+.mode-btn:hover:not(.active){background:var(--border);color:var(--text)}
+
+/* Teaching Steps */
+.teach-steps{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.step-btn{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;font-size:.8rem;background:transparent;color:var(--text2);text-align:left;transition:all .2s;border:1px solid transparent}
+.step-btn:hover{background:var(--surface2);color:var(--text)}
+.step-btn.active{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.step-btn.done{color:var(--green);border-color:var(--surface2)}
+.step-num{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;font-size:.7rem;font-weight:700;background:var(--surface2);flex-shrink:0}
+.step-btn.active .step-num{background:rgba(0,0,0,.2)}
+.step-btn.done .step-num{background:var(--green);color:var(--bg)}
+
+/* Controls */
+.controls-wrap{max-height:70vh;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--surface2) transparent}
+.controls-wrap::-webkit-scrollbar{width:4px}
+.controls-wrap::-webkit-scrollbar-thumb{background:var(--surface2);border-radius:2px}
+.ctrl-group{margin-bottom:14px}
+.ctrl-label{display:flex;justify-content:space-between;align-items:center;font-size:.8rem;color:var(--text2);margin-bottom:6px}
+.ctrl-val{font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
+.ctrl-hint{font-size:.7rem;color:var(--text2);margin-top:3px;opacity:.7}
+
+/* Action Buttons */
+.action-row{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.act-btn{padding:7px 14px;border-radius:8px;font-size:.8rem;font-weight:600;transition:all .15s}
+.act-btn.play{background:var(--green);color:var(--bg)}
+.act-btn.pause{background:var(--orange);color:var(--bg)}
+.act-btn.reset{background:var(--surface2);color:var(--text)}
+.act-btn:hover{filter:brightness(1.15)}
+
+/* Canvas Area */
+.canvas-stack{display:flex;flex-direction:column;gap:12px}
+.canvas-wrap{position:relative;width:100%;border-radius:8px;overflow:hidden;background:#0a0f1a}
+.canvas-wrap canvas{display:block;width:100%;height:auto}
+.canvas-label{position:absolute;top:8px;left:10px;font-size:.7rem;color:var(--text2);pointer-events:none;z-index:1}
+
+/* Explanation Panel */
+.explain-panel{margin-top:14px}
+.explain-panel h3{font-size:.9rem;color:var(--accent);margin-bottom:8px}
+.explain-panel p{font-size:.8rem;color:var(--text2);margin-bottom:6px}
+.explain-panel .formula{font-family:"Cambria Math","Times New Roman",serif;color:var(--yellow);font-size:.85rem;padding:6px 10px;background:rgba(250,204,21,.06);border-radius:6px;border-left:3px solid var(--yellow);margin:8px 0}
+.explain-panel .highlight{color:var(--accent);font-weight:600}
+
+/* Energy Bars */
+.energy-bars{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.ebar-row{display:flex;align-items:center;gap:8px;font-size:.75rem}
+.ebar-label{width:50px;text-align:right;color:var(--text2);flex-shrink:0}
+.ebar-track{flex:1;height:10px;background:var(--surface2);border-radius:5px;overflow:hidden}
+.ebar-fill{height:100%;border-radius:5px;transition:width .1s}
+.ebar-fill.ke{background:var(--accent)}
+.ebar-fill.pe{background:var(--accent2)}
+.ebar-fill.te{background:var(--green)}
+.ebar-val{width:48px;text-align:right;color:var(--text2);font-variant-numeric:tabular-nums;flex-shrink:0}
+
+/* Reference Panel */
+.ref-panel{margin-top:14px}
+.ref-panel h3{font-size:.9rem;color:var(--accent);margin-bottom:8px}
+.ref-panel ul{list-style:none;font-size:.75rem;color:var(--text2)}
+.ref-panel li{padding:4px 0;border-bottom:1px solid var(--surface2);display:flex;gap:6px}
+.ref-panel li::before{content:"📚";flex-shrink:0}
+
+/* Phase indicator */
+.phase-badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:.7rem;font-weight:600;margin-left:6px}
+.phase-badge.under{background:rgba(74,222,128,.15);color:var(--green)}
+.phase-badge.critical{background:rgba(251,146,60,.15);color:var(--orange)}
+.phase-badge.over{background:rgba(248,113,113,.15);color:var(--red)}
+
+/* Reduced motion */
+@media(prefers-reduced-motion:reduce){
+  *{animation-duration:0.01ms!important;transition-duration:0.01ms!important}
+}
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <h1>🔬 简谐运动 · 交互式教学工具</h1>
+  <p>Simple Harmonic Motion — 教学引导 × 自由探索</p>
+</header>
+
+<div class="main-grid">
+  <!-- LEFT COLUMN: Controls -->
+  <div class="panel controls-wrap" role="region" aria-label="控制面板">
+    <!-- Mode Switch -->
+    <div class="mode-switch" role="tablist" aria-label="模式切换">
+      <button class="mode-btn active" id="btnModeTeach" role="tab" aria-selected="true" onclick="switchMode('teach')">📖 教学模式</button>
+      <button class="mode-btn" id="btnModeExplore" role="tab" aria-selected="false" onclick="switchMode('explore')">🧪 探索模式</button>
+    </div>
+
+    <!-- Teaching Steps -->
+    <div id="teachSteps" class="teach-steps" role="list" aria-label="教学步骤">
+      <button class="step-btn active" role="listitem" onclick="goStep(0)">
+        <span class="step-num">1</span><span>基本振动 — 认识简谐运动</span>
+      </button>
+      <button class="step-btn" role="listitem" onclick="goStep(1)">
+        <span class="step-num">2</span><span>振幅的影响 — 振幅如何改变运动</span>
+      </button>
+      <button class="step-btn" role="listitem" onclick="goStep(2)">
+        <span class="step-num">3</span><span>频率的影响 — 角频率与周期</span>
+      </button>
+      <button class="step-btn" role="listitem" onclick="goStep(3)">
+        <span class="step-num">4</span><span>阻尼振动 — 能量耗散</span>
+      </button>
+      <button class="step-btn" role="listitem" onclick="goStep(4)">
+        <span class="step-num">5</span><span>能量分析 — 动能、势能与总能量</span>
+      </button>
+    </div>
+
+    <!-- Parameters -->
+    <div class="ctrl-group">
+      <div class="ctrl-label"><span>振幅 A</span><span class="ctrl-val" id="valA">1.50</span></div>
+      <input type="range" id="sliderA" min="0.1" max="3.0" step="0.01" value="1.5" aria-label="振幅 A" oninput="onParam()">
+      <div class="ctrl-hint">范围 0.1 ~ 3.0 m</div>
+    </div>
+    <div class="ctrl-group">
+      <div class="ctrl-label"><span>角频率 ω₀</span><span class="ctrl-val" id="valW">2.00</span></div>
+      <input type="range" id="sliderW" min="0.5" max="5.0" step="0.01" value="2.0" aria-label="角频率 ω" oninput="onParam()">
+      <div class="ctrl-hint">范围 0.5 ~ 5.0 rad/s · 周期 T = 2π/ω₀</div>
+    </div>
+    <div class="ctrl-group">
+      <div class="ctrl-label"><span>阻尼系数 γ</span><span class="ctrl-val" id="valG">0.00</span></div>
+      <input type="range" id="sliderG" min="0" max="2.0" step="0.01" value="0" aria-label="阻尼系数 γ" oninput="onParam()">
+      <div class="ctrl-hint">范围 0 ~ 2.0 · γ&lt;ω₀ 欠阻尼 | γ=ω₀ 临界 | γ&gt;ω₀ 过阻尼</div>
+    </div>
+    <div class="ctrl-group">
+      <div class="ctrl-label"><span>初相位 φ</span><span class="ctrl-val" id="valPhi">0.00</span></div>
+      <input type="range" id="sliderPhi" min="0" max="6.283" step="0.01" value="0" aria-label="初相位 φ" oninput="onParam()">
+      <div class="ctrl-hint">范围 0 ~ 2π rad</div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="action-row">
+      <button class="act-btn play" id="btnPlay" onclick="togglePlay()" aria-label="播放/暂停">▶ 播放</button>
+      <button class="act-btn reset" onclick="resetSim()" aria-label="重置">↺ 重置</button>
+      <button class="act-btn reset" onclick="stepForward()" aria-label="单步前进">⏭ 单步</button>
+    </div>
+
+    <!-- Explanation Panel -->
+    <div class="explain-panel" id="explainPanel">
+      <h3>📝 动态说明</h3>
+      <div id="explainContent"></div>
+    </div>
+
+    <!-- Energy Bars -->
+    <div class="energy-bars" id="energyBars">
+      <div class="ebar-row"><span class="ebar-label">动能 Eₖ</span><div class="ebar-track"><div class="ebar-fill ke" id="barKE" style="width:0%"></div></div><span class="ebar-val" id="valKE">0.00</span></div>
+      <div class="ebar-row"><span class="ebar-label">势能 Eₚ</span><div class="ebar-track"><div class="ebar-fill pe" id="barPE" style="width:0%"></div></div><span class="ebar-val" id="valPE">0.00</span></div>
+      <div class="ebar-row"><span class="ebar-label">总能量 E</span><div class="ebar-track"><div class="ebar-fill te" id="barTE" style="width:0%"></div></div><span class="ebar-val" id="valTE">0.00</span></div>
+    </div>
+
+    <!-- Reference Panel -->
+    <div class="ref-panel">
+      <h3>📚 参考文献</h3>
+      <ul>
+        <li>Halliday, Resnick & Walker, <em>Fundamentals of Physics</em>, 11th Ed., Wiley, 2018. Ch.15 Oscillations</li>
+        <li>OpenStax, <em>University Physics Vol.1</em>, 2021. Ch.15 Oscillations</li>
+        <li>漆安慎, 杜婕英, <em>力学</em>(第三版), 高等教育出版社, 2012. 第五章 振动</li>
+        <li>赵凯华, 罗蔚茵, <em>新概念物理教程：力学</em>, 高等教育出版社, 2004</li>
+        <li>Feynman Lectures on Physics, Vol.I, Ch.21 Harmonic Oscillator</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- RIGHT COLUMN: Visualizations -->
+  <div class="panel" role="region" aria-label="可视化区域">
+    <div class="canvas-stack">
+      <div class="canvas-wrap">
+        <span class="canvas-label">弹簧-质量系统</span>
+        <canvas id="cvSpring" width="600" height="300"></canvas>
+      </div>
+      <div class="canvas-wrap">
+        <span class="canvas-label">位移-时间曲线 x(t)</span>
+        <canvas id="cvGraph" width="600" height="280"></canvas>
+      </div>
+      <div class="canvas-wrap">
+        <span class="canvas-label">相空间轨迹 (x, v)</span>
+        <canvas id="cvPhase" width="600" height="260"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===== State ===== */
+let A = 1.5, w0 = 2.0, gamma = 0, phi = 0;
+let t = 0, running = false, rafId = null;
+let mode = 'teach', stepIdx = 0;
+const dt = 0.016; // ~60fps time step
+const m = 1.0; // mass = 1 kg for energy calc
+const historyMax = 600;
+let xHistory = []; // [{t, x, v}]
+let phaseTrail = []; // [{x, v}]
+const phaseMax = 2000;
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ===== DOM refs ===== */
+const sliderA = document.getElementById('sliderA');
+const sliderW = document.getElementById('sliderW');
+const sliderG = document.getElementById('sliderG');
+const sliderPhi = document.getElementById('sliderPhi');
+const valA = document.getElementById('valA');
+const valW = document.getElementById('valW');
+const valG = document.getElementById('valG');
+const valPhi = document.getElementById('valPhi');
+const btnPlay = document.getElementById('btnPlay');
+const cvSpring = document.getElementById('cvSpring');
+const cvGraph = document.getElementById('cvGraph');
+const cvPhase = document.getElementById('cvPhase');
+const ctxS = cvSpring.getContext('2d');
+const ctxG = cvGraph.getContext('2d');
+const ctxP = cvPhase.getContext('2d');
+
+/* ===== DPR Setup ===== */
+function setupCanvas(cv) {
+  const dpr = window.devicePixelRatio || 1;
+  const rect = cv.getBoundingClientRect();
+  const w = rect.width || cv.width;
+  const h = rect.height || cv.height;
+  cv.width = w * dpr;
+  cv.height = h * dpr;
+  cv.style.width = w + 'px';
+  cv.style.height = h + 'px';
+  const ctx = cv.getContext('2d');
+  ctx.scale(dpr, dpr);
+  return { ctx, w, h };
+}
+
+let dimS, dimG, dimP;
+function initCanvases() {
+  dimS = setupCanvas(cvSpring);
+  dimG = setupCanvas(cvGraph);
+  dimP = setupCanvas(cvPhase);
+}
+
+/* ===== Physics ===== */
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+function safeNum(v) { return isFinite(v) ? v : 0; }
+
+function getOmegaPrime() {
+  const disc = w0 * w0 - gamma * gamma;
+  if (disc > 0) return Math.sqrt(disc);
+  return 0;
+}
+
+function getDampingType() {
+  if (gamma < 1e-6) return 'none';
+  if (gamma < w0 - 1e-6) return 'under';
+  if (Math.abs(gamma - w0) < 1e-6) return 'critical';
+  return 'over';
+}
+
+// Compute x(t) and v(t)
+function computeState(time) {
+  const gType = getDampingType();
+  let x, v;
+  const gt = gamma * time;
+  const expDecay = Math.exp(-clamp(gt, -50, 50));
+
+  if (gType === 'none') {
+    const phase = w0 * time + phi;
+    x = A * Math.cos(phase);
+    v = -A * w0 * Math.sin(phase);
+  } else if (gType === 'under') {
+    const wp = getOmegaPrime();
+    const phase = wp * time + phi;
+    x = A * expDecay * Math.cos(phase);
+    v = A * expDecay * (-gamma * Math.cos(phase) - wp * Math.sin(phase));
+  } else if (gType === 'critical') {
+    // x = A * e^(-γt) * (1 + γt)  (for phi=0 case, general: (C1 + C2*t)*e^(-γt))
+    x = A * expDecay * (1 + gamma * time);
+    v = A * expDecay * (gamma - gamma * (1 + gamma * time));
+    // Simplified; for phi != 0 we adjust
+    if (Math.abs(phi) > 1e-6) {
+      const c1 = A * Math.cos(phi);
+      const c2 = A * (gamma * Math.cos(phi) + w0 * Math.sin(phi));
+      x = expDecay * (c1 + c2 * time);
+      v = expDecay * (c2 - gamma * (c1 + c2 * time));
+    }
+  } else {
+    // Overdamped: x = e^(-γt) * [C1*e^(βt) + C2*e^(-βt)], β = √(γ²-ω₀²)
+    const beta = Math.sqrt(gamma * gamma - w0 * w0);
+    const c1 = A * (gamma + beta) / (2 * beta);
+    const c2 = A * (-gamma + beta) / (2 * beta);
+    const ebt = Math.exp(clamp(beta * time, -50, 50));
+    const embt = Math.exp(clamp(-beta * time, -50, 50));
+    x = expDecay * (c1 * ebt + c2 * embt);
+    v = expDecay * ((-gamma + beta) * c1 * ebt + (-gamma - beta) * c2 * embt);
+  }
+  return { x: safeNum(clamp(x, -10, 10)), v: safeNum(clamp(v, -20, 20)) };
+}
+
+function computeEnergy(x, v) {
+  const KE = 0.5 * m * v * v;
+  const PE = 0.5 * m * w0 * w0 * x * x;
+  const TE = KE + PE;
+  return { KE: safeNum(KE), PE: safeNum(PE), TE: safeNum(TE) };
+}
+
+/* ===== Drawing: Spring-Mass ===== */
+function drawSpring() {
+  const { ctx, w, h } = dimS;
+  ctx.clearRect(0, 0, w, h);
+
+  // Background grid
+  ctx.strokeStyle = 'rgba(56,189,248,0.06)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i < w; i += 30) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, h); ctx.stroke(); }
+  for (let i = 0; i < h; i += 30) { ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(w, i); ctx.stroke(); }
+
+  const state = computeState(t);
+  const xDisp = state.x;
+
+  // Layout
+  const wallX = 40;
+  const eqX = w * 0.45; // equilibrium position of mass center
+  const massX = eqX + xDisp * (w * 0.12); // scale displacement
+  const cy = h * 0.5;
+  const massW = 50, massH = 50;
+
+  // Wall
+  ctx.fillStyle = '#475569';
+  ctx.fillRect(wallX - 10, cy - 60, 12, 120);
+  ctx.strokeStyle = '#64748b';
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 6; i++) {
+    const yy = cy - 55 + i * 20;
+    ctx.beginPath(); ctx.moveTo(wallX - 10, yy); ctx.lineTo(wallX - 22, yy + 12); ctx.stroke();
+  }
+
+  // Spring (zigzag)
+  const springStart = wallX + 2;
+  const springEnd = massX - massW / 2;
+  const coils = 14;
+  const springLen = Math.max(20, springEnd - springStart);
+  const coilW = springLen / coils;
+  const amp = 14;
+
+  ctx.beginPath();
+  ctx.moveTo(springStart, cy);
+  for (let i = 0; i < coils; i++) {
+    const x1 = springStart + i * coilW + coilW * 0.25;
+    const x2 = springStart + i * coilW + coilW * 0.75;
+    const x3 = springStart + (i + 1) * coilW;
+    const dir = (i % 2 === 0) ? -1 : 1;
+    ctx.lineTo(x1, cy + dir * amp);
+    ctx.lineTo(x2, cy - dir * amp);
+    ctx.lineTo(x3, cy);
+  }
+  ctx.strokeStyle = 'var(--accent)';
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  // Mass block
+  const gType = getDampingType();
+  let massColor = '#818cf8';
+  if (gType === 'under') massColor = '#4ade80';
+  else if (gType === 'critical') massColor = '#fb923c';
+  else if (gType === 'over') massColor = '#f87171';
+
+  ctx.fillStyle = massColor;
+  ctx.shadowColor = massColor;
+  ctx.shadowBlur = 12;
+  const rx = massX - massW / 2;
+  const ry = cy - massH / 2;
+  ctx.beginPath();
+  ctx.roundRect(rx, ry, massW, massH, 8);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  // Mass label
+  ctx.fillStyle = '#0f172a';
+  ctx.font = 'bold 14px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('m', massX, cy);
+
+  // Equilibrium line
+  ctx.setLineDash([4, 4]);
+  ctx.strokeStyle = 'rgba(250,204,21,0.4)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(eqX, cy - 70);
+  ctx.lineTo(eqX, cy + 70);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Displacement arrow
+  if (Math.abs(xDisp) > 0.02) {
+    const arrowY = cy + massH / 2 + 20;
+    ctx.strokeStyle = '#facc15';
+    ctx.fillStyle = '#facc15';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(eqX, arrowY);
+    ctx.lineTo(massX, arrowY);
+    ctx.stroke();
+    // Arrowhead
+    const dir = xDisp > 0 ? 1 : -1;
+    ctx.beginPath();
+    ctx.moveTo(massX, arrowY);
+    ctx.lineTo(massX - dir * 8, arrowY - 5);
+    ctx.lineTo(massX - dir * 8, arrowY + 5);
+    ctx.closePath();
+    ctx.fill();
+    // Label
+    ctx.font = '12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('x = ' + xDisp.toFixed(2), (eqX + massX) / 2, arrowY + 16);
+  }
+
+  // Velocity arrow on mass
+  const vScale = 15;
+  const vLen = state.v * vScale;
+  if (Math.abs(vLen) > 2) {
+    ctx.strokeStyle = '#4ade80';
+    ctx.fillStyle = '#4ade80';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(massX, cy - massH / 2 - 12);
+    ctx.lineTo(massX + vLen, cy - massH / 2 - 12);
+    ctx.stroke();
+    const vdir = vLen > 0 ? 1 : -1;
+    ctx.beginPath();
+    ctx.moveTo(massX + vLen, cy - massH / 2 - 12);
+    ctx.lineTo(massX + vLen - vdir * 6, cy - massH / 2 - 16);
+    ctx.lineTo(massX + vLen - vdir * 6, cy - massH / 2 - 8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.font = '10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('v', massX + vLen / 2, cy - massH / 2 - 22);
+  }
+
+  // Phase badge
+  let badgeText = '', badgeClass = '';
+  if (gType === 'none') { badgeText = '无阻尼'; badgeClass = 'under'; }
+  else if (gType === 'under') { badgeText = '欠阻尼'; badgeClass = 'under'; }
+  else if (gType === 'critical') { badgeText = '临界阻尼'; badgeClass = 'critical'; }
+  else { badgeText = '过阻尼'; badgeClass = 'over'; }
+  ctx.font = 'bold 11px sans-serif';
+  ctx.textAlign = 'right';
+  ctx.fillStyle = gType === 'none' ? '#4ade80' : gType === 'under' ? '#4ade80' : gType === 'critical' ? '#fb923c' : '#f87171';
+  ctx.fillText(badgeText, w - 12, 22);
+
+  // Time display
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '11px sans-serif';
+  ctx.textAlign = 'right';
+  ctx.fillText('t = ' + t.toFixed(2) + ' s', w - 12, 38);
+}
+
+/* ===== Drawing: x-t Graph ===== */
+function drawGraph() {
+  const { ctx, w, h } = dimG;
+  ctx.clearRect(0, 0, w, h);
+
+  const padL = 50, padR = 16, padT = 28, padB = 32;
+  const gw = w - padL - padR;
+  const gh = h - padT - padB;
+  const cx = padL, cy = padT;
+
+  // Grid
+  ctx.strokeStyle = 'rgba(56,189,248,0.06)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 10; i++) { const x = cx + i * gw / 10; ctx.beginPath(); ctx.moveTo(x, cy); ctx.lineTo(x, cy + gh); ctx.stroke(); }
+  for (let i = 0; i <= 6; i++) { const y = cy + i * gh / 6; ctx.beginPath(); ctx.moveTo(cx, y); ctx.lineTo(cx + gw, y); ctx.stroke(); }
+
+  // Axes
+  ctx.strokeStyle = '#475569';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(cx, cy + gh / 2); ctx.lineTo(cx + gw, cy + gh / 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, cy + gh); ctx.stroke();
+
+  // Axis labels
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '10px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('t (s)', cx + gw / 2, cy + gh + 20);
+  ctx.save();
+  ctx.translate(14, cy + gh / 2);
+  ctx.rotate(-Math.PI / 2);
+  ctx.fillText('x (m)', 0, 0);
+  ctx.restore();
+
+  // Y scale
+  const yMax = Math.max(A * 1.3, 0.5);
+  const toScreenY = (xVal) => cy + gh / 2 - (xVal / yMax) * (gh / 2);
+  const toScreenX = (tVal, tMin, tWin) => cx + ((tVal - tMin) / tWin) * gw;
+
+  // Y ticks
+  ctx.fillStyle = '#64748b';
+  ctx.font = '9px sans-serif';
+  ctx.textAlign = 'right';
+  for (let v = -Math.floor(yMax); v <= Math.floor(yMax); v++) {
+    const sy = toScreenY(v);
+    if (sy > cy && sy < cy + gh) {
+      ctx.fillText(v.toString(), cx - 6, sy + 3);
+    }
+  }
+
+  if (xHistory.length < 2) return;
+
+  // Time window
+  const tWin = Math.max(10, 2 * Math.PI / Math.max(w0, 0.5) * 3);
+  const tEnd = xHistory[xHistory.length - 1].t;
+  const tStart = tEnd - tWin;
+
+  // X ticks
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#64748b';
+  const tStep = tWin > 20 ? 5 : tWin > 10 ? 2 : 1;
+  for (let tt = Math.ceil(tStart / tStep) * tStep; tt <= tEnd; tt += tStep) {
+    const sx = toScreenX(tt, tStart, tWin);
+    if (sx > cx && sx < cx + gw) ctx.fillText(tt.toFixed(0), sx, cy + gh + 14);
+  }
+
+  // Envelope (damped)
+  if (gamma > 1e-6 && gamma < w0) {
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = 'rgba(248,113,113,0.3)';
+    ctx.lineWidth = 1;
+    // +A*e^(-γt)
+    ctx.beginPath();
+    let started = false;
+    for (let i = 0; i < gw; i += 2) {
+      const tt = tStart + (i / gw) * tWin;
+      if (tt < 0) continue;
+      const env = A * Math.exp(-clamp(gamma * tt, -50, 50));
+      const sx = cx + i;
+      const sy = toScreenY(env);
+      if (!started) { ctx.moveTo(sx, sy); started = true; } else ctx.lineTo(sx, sy);
+    }
+    ctx.stroke();
+    // -A*e^(-γt)
+    ctx.beginPath();
+    started = false;
+    for (let i = 0; i < gw; i += 2) {
+      const tt = tStart + (i / gw) * tWin;
+      if (tt < 0) continue;
+      const env = -A * Math.exp(-clamp(gamma * tt, -50, 50));
+      const sx = cx + i;
+      const sy = toScreenY(env);
+      if (!started) { ctx.moveTo(sx, sy); started = true; } else ctx.lineTo(sx, sy);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // Plot x(t)
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  let first = true;
+  for (const pt of xHistory) {
+    if (pt.t < tStart) continue;
+    const sx = toScreenX(pt.t, tStart, tWin);
+    const sy = toScreenY(pt.x);
+    if (first) { ctx.moveTo(sx, sy); first = false; } else ctx.lineTo(sx, sy);
+  }
+  ctx.stroke();
+
+  // Current point
+  if (xHistory.length > 0) {
+    const last = xHistory[xHistory.length - 1];
+    const sx = toScreenX(last.t, tStart, tWin);
+    const sy = toScreenY(last.x);
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.arc(sx, sy, 4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+/* ===== Drawing: Phase Space ===== */
+function drawPhase() {
+  const { ctx, w, h } = dimP;
+  ctx.clearRect(0, 0, w, h);
+
+  const padL = 50, padR = 16, padT = 28, padB = 24;
+  const gw = w - padL - padR;
+  const gh = h - padT - padB;
+  const cx = padL + gw / 2;
+  const cy = padT + gh / 2;
+
+  // Grid
+  ctx.strokeStyle = 'rgba(56,189,248,0.06)';
+  ctx.lineWidth = 1;
+  for (let i = -5; i <= 5; i++) { const x = cx + i * gw / 10; ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + gh); ctx.stroke(); }
+  for (let i = -5; i <= 5; i++) { const y = cy + i * gh / 10; ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + gw, y); ctx.stroke(); }
+
+  // Axes
+  ctx.strokeStyle = '#475569';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(padL, cy); ctx.lineTo(padL + gw, cy); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx, padT); ctx.lineTo(cx, padT + gh); ctx.stroke();
+
+  // Labels
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '10px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('x (m)', padL + gw / 2, padT + gh + 16);
+  ctx.save();
+  ctx.translate(12, padT + gh / 2);
+  ctx.rotate(-Math.PI / 2);
+  ctx.fillText('v (m/s)', 0, 0);
+  ctx.restore();
+
+  const xMax = Math.max(A * 1.3, 0.5);
+  const vMax = Math.max(A * w0 * 1.3, 1);
+  const toSX = (xv) => cx + (xv / xMax) * (gw / 2);
+  const toSY = (vv) => cy - (vv / vMax) * (gh / 2);
+
+  // Theoretical ellipse (undamped)
+  if (gamma < 1e-6) {
+    ctx.strokeStyle = 'rgba(129,140,248,0.2)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = 0; i <= 100; i++) {
+      const angle = (i / 100) * 2 * Math.PI;
+      const xv = A * Math.cos(angle);
+      const vv = -A * w0 * Math.sin(angle);
+      const sx = toSX(xv), sy = toSY(vv);
+      if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+    }
+    ctx.closePath();
+    ctx.stroke();
+  }
+
+  // Phase trail
+  if (phaseTrail.length > 1) {
+    ctx.strokeStyle = '#818cf8';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (let i = 0; i < phaseTrail.length; i++) {
+      const pt = phaseTrail[i];
+      const sx = toSX(pt.x), sy = toSY(pt.v);
+      if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+    }
+    ctx.stroke();
+  }
+
+  // Current point
+  if (phaseTrail.length > 0) {
+    const last = phaseTrail[phaseTrail.length - 1];
+    const sx = toSX(last.x), sy = toSY(last.v);
+    ctx.fillStyle = '#818cf8';
+    ctx.shadowColor = '#818cf8';
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.arc(sx, sy, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+
+  // Tick labels
+  ctx.fillStyle = '#64748b';
+  ctx.font = '9px sans-serif';
+  ctx.textAlign = 'right';
+  for (let v = -Math.floor(xMax); v <= Math.floor(xMax); v++) {
+    if (v === 0) continue;
+    ctx.fillText(v.toString(), toSX(v) - 4, cy + 12);
+  }
+  ctx.textAlign = 'right';
+  for (let v = -Math.floor(vMax); v <= Math.floor(vMax); v++) {
+    if (v === 0) continue;
+    const sy = toSY(v);
+    if (sy > padT && sy < padT + gh) ctx.fillText(v.toString(), cx - 6, sy + 3);
+  }
+}
+
+/* ===== Energy Display ===== */
+function updateEnergy() {
+  const state = computeState(t);
+  const e = computeEnergy(state.x, state.v);
+  const eMax = Math.max(0.5 * m * w0 * w0 * A * A, 0.01);
+
+  document.getElementById('barKE').style.width = clamp(e.KE / eMax * 100, 0, 100) + '%';
+  document.getElementById('barPE').style.width = clamp(e.PE / eMax * 100, 0, 100) + '%';
+  document.getElementById('barTE').style.width = clamp(e.TE / eMax * 100, 0, 100) + '%';
+  document.getElementById('valKE').textContent = e.KE.toFixed(2);
+  document.getElementById('valPE').textContent = e.PE.toFixed(2);
+  document.getElementById('valTE').textContent = e.TE.toFixed(2);
+}
+
+/* ===== Explanation Panel ===== */
+const stepExplanations = [
+  // Step 0: Basic vibration
+  () => {
+    const T = (2 * Math.PI / w0).toFixed(2);
+    const f = (w0 / (2 * Math.PI)).toFixed(3);
+    return `
+      <p>简谐运动是最基本的周期运动。物体在<strong class="highlight">回复力 F = -kx</strong>作用下，围绕平衡位置做往复运动。</p>
+      <div class="formula">x(t) = A·cos(ω₀t + φ)</div>
+      <p>当前参数：振幅 A = <strong class="highlight">${A.toFixed(2)}</strong> m，角频率 ω₀ = <strong class="highlight">${w0.toFixed(2)}</strong> rad/s</p>
+      <p>周期 T = 2π/ω₀ = <strong class="highlight">${T}</strong> s，频率 f = <strong class="highlight">${f}</strong> Hz</p>
+      <p>观察弹簧-质量系统：质量块在平衡位置两侧对称振荡，位移随时间按余弦函数变化。</p>
+    `;
+  },
+  // Step 1: Amplitude effect
+  () => {
+    return `
+      <p>振幅 <strong class="highlight">A</strong> 决定振动的<strong class="highlight">最大位移</strong>，即物体偏离平衡位置的最远距离。</p>
+      <div class="formula">x_max = A = ${A.toFixed(2)} m</div>
+      <p>振幅影响：</p>
+      <p>• 位移范围：[-A, +A] = [${(-A).toFixed(2)}, ${A.toFixed(2)}] m</p>
+      <p>• 最大速度：v_max = Aω₀ = <strong class="highlight">${(A * w0).toFixed(2)}</strong> m/s</p>
+      <p>• 总能量：E = ½mω₀²A² = <strong class="highlight">${(0.5 * m * w0 * w0 * A * A).toFixed(2)}</strong> J</p>
+      <p>⚠ 注意：振幅<strong>不影响</strong>周期和频率！这是简谐运动的重要特征——<strong class="highlight">等时性</strong>。</p>
+      <p>👉 试着调节振幅滑块，观察曲线高度变化但周期不变。</p>
+    `;
+  },
+  // Step 2: Frequency effect
+  () => {
+    const T = (2 * Math.PI / w0).toFixed(2);
+    const f = (w0 / (2 * Math.PI)).toFixed(3);
+    return `
+      <p>角频率 <strong class="highlight">ω₀</strong> 决定振动的<strong class="highlight">快慢</strong>，与弹簧劲度系数和质量的比值有关：ω₀ = √(k/m)</p>
+      <div class="formula">T = 2π/ω₀ = ${T} s &nbsp;|&nbsp; f = ω₀/(2π) = ${f} Hz</div>
+      <p>角频率影响：</p>
+      <p>• 周期 T 与 ω₀ 成反比：ω₀ 越大，振动越快，周期越短</p>
+      <p>• 最大速度 v_max = Aω₀ = <strong class="highlight">${(A * w0).toFixed(2)}</strong> m/s</p>
+      <p>• 总能量 E = ½mω₀²A²，ω₀ 增大则能量增大</p>
+      <p>👉 调节角频率滑块，观察振动节奏变化和相空间椭圆的形状变化。</p>
+    `;
+  },
+  // Step 3: Damped vibration
+  () => {
+    const gType = getDampingType();
+    let detail = '';
+    if (gType === 'none') {
+      detail = '<p>当前<strong class="highlight">无阻尼</strong>（γ = 0），振幅恒定，振动永不衰减。</p><p>👉 请增大阻尼系数 γ 观察变化。</p>';
+    } else if (gType === 'under') {
+      const wp = getOmegaPrime();
+      const Td = (2 * Math.PI / wp).toFixed(2);
+      detail = `
+        <p>当前为<strong class="highlight">欠阻尼</strong>振动（γ < ω₀），振幅指数衰减但仍做振荡。</p>
+        <div class="formula">x(t) = A·e^(-γt)·cos(ω't + φ)</div>
+        <div class="formula">ω' = √(ω₀² - γ²) = ${wp.toFixed(3)} rad/s</div>
+        <p>阻尼周期 T' = 2π/ω' = <strong class="highlight">${Td}</strong> s（比无阻尼周期略长）</p>
+        <p>衰减时间常数 τ = 1/γ = <strong class="highlight">${(1/gamma).toFixed(2)}</strong> s</p>
+      `;
+    } else if (gType === 'critical') {
+      detail = `
+        <p>当前为<strong class="highlight">临界阻尼</strong>（γ = ω₀），系统以最快速度回到平衡位置<strong>不振荡</strong>。</p>
+        <div class="formula">x(t) = (C₁ + C₂t)·e^(-γt)</div>
+        <p>这是欠阻尼与过阻尼的<strong class="highlight">临界分界</strong>，在工程减震设计中非常重要。</p>
+      `;
+    } else {
+      const beta = Math.sqrt(gamma * gamma - w0 * w0);
+      detail = `
+        <p>当前为<strong class="highlight">过阻尼</strong>（γ > ω₀），系统缓慢回到平衡位置，<strong>不振荡</strong>。</p>
+        <div class="formula">x(t) = e^(-γt)[C₁·e^(βt) + C₂·e^(-βt)]</div>
+        <div class="formula">β = √(γ² - ω₀²) = ${beta.toFixed(3)}</div>
+        <p>过阻尼使回复运动比临界阻尼更慢——看似矛盾但确实如此。</p>
+      `;
+    }
+    return `
+      <p>阻尼系数 <strong class="highlight">γ</strong> 描述振动系统的<strong class="highlight">能量耗散</strong>速率。阻尼力 F_d = -2mγv。</p>
+      ${detail}
+    `;
+  },
+  // Step 4: Energy analysis
+  () => {
+    const state = computeState(t);
+    const e = computeEnergy(state.x, state.v);
+    const e0 = 0.5 * m * w0 * w0 * A * A;
+    return `
+      <p>简谐运动中，动能和势能不断相互转化：</p>
+      <div class="formula">Eₖ = ½mv² = ${e.KE.toFixed(3)} J</div>
+      <div class="formula">Eₚ = ½kx² = ½mω₀²x² = ${e.PE.toFixed(3)} J</div>
+      <div class="formula">E = Eₖ + Eₚ = ${e.TE.toFixed(3)} J</div>
+      <p>无阻尼时总能量守恒：E₀ = ½mω₀²A² = <strong class="highlight">${e0.toFixed(3)}</strong> J</p>
+      ${gamma > 1e-6 ? `<p>有阻尼时总能量随时间衰减：E(t) = E₀·e^(-2γt) = <strong class="highlight">${(e0 * Math.exp(-2 * gamma * t)).toFixed(3)}</strong> J</p>
+      <p>能量耗散功率：P = -2γE = <strong class="highlight">${(-2 * gamma * e.TE).toFixed(3)}</strong> W</p>` : '<p>当前无阻尼，总能量守恒 ✓ 观察能量条：Eₖ 和 Eₚ 此消彼长，但 E 恒定。</p>'}
+      <p>👉 观察能量条的变化：平衡位置处动能最大、势能为零；最大位移处势能最大、动能为零。</p>
+    `;
+  }
+];
+
+function updateExplanation() {
+  const idx = mode === 'teach' ? stepIdx : -1;
+  const el = document.getElementById('explainContent');
+  if (idx >= 0 && idx < stepExplanations.length) {
+    el.innerHTML = stepExplanations[idx]();
+  } else {
+    // Exploration mode: general info
+    const state = computeState(t);
+    const T = (2 * Math.PI / w0).toFixed(2);
+    const gType = getDampingType();
+    let gLabel = gType === 'none' ? '无阻尼' : gType === 'under' ? '欠阻尼' : gType === 'critical' ? '临界阻尼' : '过阻尼';
+    el.innerHTML = `
+      <p>自由探索模式 — 任意调节参数观察振动行为变化。</p>
+      <div class="formula">x(t) = ${A.toFixed(2)}·e^(-${gamma.toFixed(2)}t)·cos(ω't + ${phi.toFixed(2)})</div>
+      <p>当前：A = ${A.toFixed(2)} m, ω₀ = ${w0.toFixed(2)} rad/s, γ = ${gamma.toFixed(2)}, ${gLabel}</p>
+      <p>T = ${T} s | x = ${state.x.toFixed(3)} m | v = ${state.v.toFixed(3)} m/s</p>
+    `;
+  }
+}
+
+/* ===== Mode & Step Control ===== */
+function switchMode(m) {
+  mode = m;
+  document.getElementById('btnModeTeach').classList.toggle('active', m === 'teach');
+  document.getElementById('btnModeExplore').classList.toggle('active', m === 'explore');
+  document.getElementById('btnModeTeach').setAttribute('aria-selected', m === 'teach');
+  document.getElementById('btnModeExplore').setAttribute('aria-selected', m === 'explore');
+  document.getElementById('teachSteps').style.display = m === 'teach' ? 'flex' : 'none';
+  if (m === 'teach') applyStepDefaults();
+  updateExplanation();
+}
+
+function goStep(idx) {
+  stepIdx = idx;
+  const btns = document.querySelectorAll('.step-btn');
+  btns.forEach((b, i) => {
+    b.classList.toggle('active', i === idx);
+    b.classList.toggle('done', i < idx);
+  });
+  applyStepDefaults();
+  resetSim();
+  updateExplanation();
+}
+
+function applyStepDefaults() {
+  // Set parameter defaults and lock/unlock sliders based on step
+  const lockG = sliderG.parentElement;
+  const lockA = sliderA.parentElement;
+  const lockW = sliderW.parentElement;
+
+  // Reset locks
+  sliderA.disabled = false; sliderW.disabled = false; sliderG.disabled = false; sliderPhi.disabled = false;
+
+  switch (stepIdx) {
+    case 0: // Basic: default params, no damping
+      setParams(1.5, 2.0, 0, 0);
+      sliderG.disabled = true;
+      break;
+    case 1: // Amplitude: vary A, fix w and g
+      sliderW.disabled = true;
+      sliderG.disabled = true;
+      sliderPhi.disabled = true;
+      setParams(A, 2.0, 0, 0);
+      break;
+    case 2: // Frequency: vary w, fix A and g
+      sliderA.disabled = true;
+      sliderG.disabled = true;
+      sliderPhi.disabled = true;
+      setParams(1.5, w0, 0, 0);
+      break;
+    case 3: // Damping: vary g, fix A and w
+      sliderA.disabled = true;
+      sliderW.disabled = true;
+      sliderPhi.disabled = true;
+      setParams(1.5, 2.0, gamma, 0);
+      break;
+    case 4: // Energy: all free
+      break;
+  }
+  onParam();
+}
+
+function setParams(a, w, g, p) {
+  A = a; w0 = w; gamma = g; phi = p;
+  sliderA.value = a; sliderW.value = w; sliderG.value = g; sliderPhi.value = p;
+  valA.textContent = a.toFixed(2);
+  valW.textContent = w.toFixed(2);
+  valG.textContent = g.toFixed(2);
+  valPhi.textContent = p.toFixed(2);
+}
+
+/* ===== Param Callback ===== */
+function onParam() {
+  A = parseFloat(sliderA.value);
+  w0 = parseFloat(sliderW.value);
+  gamma = parseFloat(sliderG.value);
+  phi = parseFloat(sliderPhi.value);
+  valA.textContent = A.toFixed(2);
+  valW.textContent = w0.toFixed(2);
+  valG.textContent = gamma.toFixed(2);
+  valPhi.textContent = phi.toFixed(2);
+  updateExplanation();
+  updateEnergy();
+}
+
+/* ===== Animation ===== */
+function togglePlay() {
+  if (running) pauseSim();
+  else playSim();
+}
+
+function playSim() {
+  running = true;
+  btnPlay.textContent = '⏸ 暂停';
+  btnPlay.className = 'act-btn pause';
+  loop();
+}
+
+function pauseSim() {
+  running = false;
+  btnPlay.textContent = '▶ 播放';
+  btnPlay.className = 'act-btn play';
+  if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+}
+
+function resetSim() {
+  pauseSim();
+  t = 0;
+  xHistory = [];
+  phaseTrail = [];
+  // Seed initial point
+  const s0 = computeState(0);
+  xHistory.push({ t: 0, x: s0.x, v: s0.v });
+  phaseTrail.push({ x: s0.x, v: s0.v });
+  drawAll();
+  updateExplanation();
+  updateEnergy();
+}
+
+function stepForward() {
+  if (running) pauseSim();
+  advance(dt * 5);
+  drawAll();
+  updateExplanation();
+  updateEnergy();
+}
+
+function advance(delta) {
+  t += delta;
+  const s = computeState(t);
+  xHistory.push({ t, x: s.x, v: s.v });
+  phaseTrail.push({ x: s.x, v: s.v });
+  if (xHistory.length > historyMax) xHistory.shift();
+  if (phaseTrail.length > phaseMax) phaseTrail.shift();
+}
+
+function loop() {
+  if (!running) return;
+  advance(reducedMotion ? dt * 2 : dt);
+  drawAll();
+  updateEnergy();
+  // Update explanation less frequently
+  if (Math.floor(t * 10) % 5 === 0) updateExplanation();
+  rafId = requestAnimationFrame(loop);
+}
+
+function drawAll() {
+  drawSpring();
+  drawGraph();
+  drawPhase();
+}
+
+/* ===== Resize ===== */
+let resizeTimer;
+function onResize() {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    initCanvases();
+    drawAll();
+  }, 150);
+}
+window.addEventListener('resize', onResize);
+
+/* ===== LayoutFix Self-Check ===== */
+function layoutFix() {
+  const issues = [];
+  // Check canvas sizing
+  [cvSpring, cvGraph, cvPhase].forEach((cv, i) => {
+    const rect = cv.getBoundingClientRect();
+    if (rect.width < 10 || rect.height < 10) issues.push(`Canvas ${i} too small: ${rect.width.toFixed(0)}x${rect.height.toFixed(0)}`);
+    const dpr = window.devicePixelRatio || 1;
+    if (cv.width < rect.width * dpr * 0.9) issues.push(`Canvas ${i} buffer may be undersized`);
+  });
+  // Check grid
+  const grid = document.querySelector('.main-grid');
+  if (grid) {
+    const cols = getComputedStyle(grid).gridTemplateColumns;
+    if (window.innerWidth > 900 && cols.split(' ').length < 2) issues.push('Expected 2 columns above 900px');
+  }
+  // Check overflow
+  const ctrlWrap = document.querySelector('.controls-wrap');
+  if (ctrlWrap && ctrlWrap.scrollHeight > window.innerHeight * 1.5) issues.push('Controls panel very tall, may need scrolling');
+  // Check panels
+  document.querySelectorAll('.panel').forEach((p, i) => {
+    const s = getComputedStyle(p);
+    if (s.borderRadius === '0px') issues.push(`Panel ${i} missing border-radius`);
+  });
+
+  if (issues.length > 0) {
+    console.warn('[LayoutFix] Issues found:', issues);
+    // Auto-fix: reinit canvases
+    initCanvases();
+    drawAll();
+  } else {
+    console.log('[LayoutFix] ✓ All checks passed');
+  }
+  return issues;
+}
+
+/* ===== Init ===== */
+function init() {
+  initCanvases();
+  switchMode('teach');
+  goStep(0);
+  resetSim();
+  // Delayed layout check
+  setTimeout(layoutFix, 500);
+  setTimeout(layoutFix, 2000);
+}
+
+// roundRect polyfill for older browsers
+if (!CanvasRenderingContext2D.prototype.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    this.moveTo(x + r, y);
+    this.arcTo(x + w, y, x + w, y + h, r);
+    this.arcTo(x + w, y + h, x, y + h, r);
+    this.arcTo(x, y + h, x, y, r);
+    this.arcTo(x, y, x + w, y, r);
+    this.closePath();
+  };
+}
+
+init();
+</script>
+</body>
+</html>

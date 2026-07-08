@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>中心极限定理 — 交互式教学工具</title>
+<style>
+/* ===== Reset & Base ===== */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f7fa;--card:#fff;--border:#e2e6ea;--shadow:0 2px 8px rgba(0,0,0,.08);
+  --radius:10px;--pad:16px;
+  --pri:#4a6cf7;--pri-l:#eef1fe;--pri-d:#3555d4;
+  --acc:#f59e0b;--acc-l:#fef6e7;
+  --txt:#1e293b;--txt2:#64748b;--txt3:#94a3b8;
+  --ok:#22c55e;--err:#ef4444;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+}
+html{font-size:15px;scroll-behavior:smooth}
+body{font-family:var(--font);background:var(--bg);color:var(--txt);line-height:1.6;min-height:100vh}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+/* ===== Layout ===== */
+.app{max-width:1200px;margin:0 auto;padding:12px}
+.header{text-align:center;padding:18px 0 10px}
+.header h1{font-size:1.6rem;font-weight:700;color:var(--pri);letter-spacing:.02em}
+.header p{font-size:.88rem;color:var(--txt2);margin-top:4px}
+.mode-tabs{display:flex;gap:8px;justify-content:center;margin:12px 0}
+.mode-tabs button{padding:8px 22px;border:2px solid var(--pri);border-radius:var(--radius);
+  background:var(--card);color:var(--pri);font-size:.92rem;font-weight:600;cursor:pointer;
+  transition:all .2s}
+.mode-tabs button.active{background:var(--pri);color:#fff}
+.mode-tabs button:hover{opacity:.88}
+.mode-tabs button:focus-visible{outline:3px solid var(--pri-d);outline-offset:2px}
+
+.main-grid{
+  display:grid;
+  grid-template-columns:minmax(320px,1fr) minmax(200px,280px);
+  gap:14px;align-items:start;
+}
+@media(max-width:900px){.main-grid{grid-template-columns:1fr}}
+@media(max-width:500px){.app{padding:6px}.header h1{font-size:1.25rem}}
+
+/* ===== Panel ===== */
+.panel{background:var(--card);border-radius:var(--radius);padding:var(--pad);
+  box-shadow:var(--shadow);border:1px solid var(--border)}
+.panel-title{font-size:1rem;font-weight:700;color:var(--pri);margin-bottom:10px;
+  display:flex;align-items:center;gap:6px}
+.panel-title .icon{font-size:1.1rem}
+
+/* ===== Canvas ===== */
+.canvas-wrap{position:relative;width:100%;background:#fafbfc;border-radius:6px;
+  border:1px solid var(--border);overflow:hidden}
+.canvas-wrap canvas{display:block;width:100%;max-width:100%;height:auto}
+.canvas-label{position:absolute;top:6px;left:10px;font-size:.72rem;color:var(--txt3);
+  font-weight:600;letter-spacing:.03em;text-transform:uppercase;pointer-events:none}
+
+/* ===== Controls ===== */
+.controls{max-height:70vh;overflow-y:auto;scrollbar-width:thin}
+.ctrl-group{margin-bottom:14px}
+.ctrl-group label{display:block;font-size:.82rem;font-weight:600;color:var(--txt2);margin-bottom:4px}
+.ctrl-group .val{float:right;color:var(--pri);font-weight:700}
+input[type=range]{width:100%;accent-color:var(--pri);cursor:pointer}
+select{width:100%;padding:6px 10px;border:1px solid var(--border);border-radius:6px;
+  font-size:.88rem;background:var(--card);cursor:pointer}
+select:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 20px;border:none;
+  border-radius:6px;font-size:.88rem;font-weight:600;cursor:pointer;transition:all .15s}
+.btn-pri{background:var(--pri);color:#fff}
+.btn-pri:hover{background:var(--pri-d)}
+.btn-sec{background:var(--pri-l);color:var(--pri)}
+.btn-sec:hover{background:#dde3fd}
+.btn:focus-visible{outline:3px solid var(--pri-d);outline-offset:2px}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+
+/* ===== Teaching Steps ===== */
+.steps-nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.step-btn{flex:1;min-width:0;padding:7px 4px;border:1.5px solid var(--border);
+  border-radius:6px;background:var(--card);font-size:.76rem;font-weight:600;
+  color:var(--txt2);cursor:pointer;text-align:center;transition:all .15s}
+.step-btn.active{border-color:var(--pri);background:var(--pri-l);color:var(--pri)}
+.step-btn.done{border-color:var(--ok);color:var(--ok)}
+.step-btn:hover{opacity:.85}
+.step-desc{font-size:.86rem;color:var(--txt);line-height:1.7;padding:10px 12px;
+  background:var(--acc-l);border-radius:6px;border-left:3px solid var(--acc);margin-bottom:10px}
+
+/* ===== Stats Table ===== */
+.stats-table{width:100%;border-collapse:collapse;font-size:.82rem}
+.stats-table th,.stats-table td{padding:5px 8px;text-align:left;border-bottom:1px solid var(--border)}
+.stats-table th{color:var(--txt2);font-weight:600;white-space:nowrap}
+.stats-table td{color:var(--txt);font-variant-numeric:tabular-nums}
+.stats-table .hl{color:var(--pri);font-weight:700}
+
+/* ===== References ===== */
+.refs{font-size:.78rem;color:var(--txt2);line-height:1.7}
+.refs li{margin-bottom:4px}
+.refs a{color:var(--pri);text-decoration:none}
+.refs a:hover{text-decoration:underline}
+
+/* ===== Footer ===== */
+.footer{text-align:center;padding:14px 0 8px;font-size:.72rem;color:var(--txt3)}
+
+/* ===== LayoutFix indicator ===== */
+.lf-badge{position:fixed;bottom:8px;right:8px;font-size:.65rem;padding:3px 8px;
+  border-radius:4px;background:#1e293b;color:#f1f5f9;z-index:9999;opacity:0;
+  transition:opacity .3s;pointer-events:none}
+.lf-badge.show{opacity:1}
+.lf-badge.err{background:var(--err);color:#fff}
+.lf-badge.ok{background:var(--ok);color:#fff}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Header -->
+  <header class="header">
+    <h1>📊 中心极限定理 — 交互式教学工具</h1>
+    <p>Central Limit Theorem (CLT) 交互式可视化与探索</p>
+  </header>
+
+  <!-- Mode Tabs -->
+  <nav class="mode-tabs" role="tablist" aria-label="模式切换">
+    <button id="tabTeach" class="active" role="tab" aria-selected="true" aria-controls="panelTeach" onclick="switchMode('teach')">🎓 教学模式</button>
+    <button id="tabExplore" role="tab" aria-selected="false" aria-controls="panelExplore" onclick="switchMode('explore')">🔬 探索模式</button>
+  </nav>
+
+  <!-- Main Grid -->
+  <div class="main-grid">
+    <!-- Left: Visualizations -->
+    <div class="viz-col">
+      <!-- Teaching Panel (conditional) -->
+      <div id="panelTeach" class="panel" style="margin-bottom:14px" role="tabpanel">
+        <div class="panel-title"><span class="icon">🎓</span> 教学引导</div>
+        <div class="steps-nav" id="stepsNav" role="navigation" aria-label="教学步骤"></div>
+        <div class="step-desc" id="stepDesc"></div>
+      </div>
+
+      <!-- Original Distribution -->
+      <div class="panel" style="margin-bottom:14px">
+        <div class="panel-title"><span class="icon">📈</span> 原始分布示意图</div>
+        <div class="canvas-wrap">
+          <span class="canvas-label">原始分布</span>
+          <canvas id="cvOrig" width="600" height="220" aria-label="原始分布示意图"></canvas>
+        </div>
+      </div>
+
+      <!-- Sample Mean Distribution -->
+      <div class="panel" style="margin-bottom:14px">
+        <div class="panel-title"><span class="icon">📊</span> 样本均值分布直方图 + 正态密度曲线</div>
+        <div class="canvas-wrap">
+          <span class="canvas-label">样本均值 X̄ 的分布</span>
+          <canvas id="cvMean" width="600" height="320" aria-label="样本均值分布直方图"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Controls & Info -->
+    <div class="ctrl-col">
+      <!-- Controls -->
+      <div class="panel controls" style="margin-bottom:14px">
+        <div class="panel-title"><span class="icon">⚙️</span> 参数控制</div>
+        <div class="ctrl-group">
+          <label>样本量 n <span class="val" id="valN">5</span></label>
+          <input type="range" id="sliderN" min="2" max="100" value="5" aria-label="样本量n" oninput="onParamChange()">
+        </div>
+        <div class="ctrl-group">
+          <label>抽样次数 <span class="val" id="valS">1000</span></label>
+          <input type="range" id="sliderS" min="100" max="5000" step="100" value="1000" aria-label="抽样次数" oninput="onParamChange()">
+        </div>
+        <div class="ctrl-group">
+          <label>原始分布</label>
+          <select id="selDist" aria-label="原始分布选择" onchange="onParamChange()">
+            <option value="uniform">均匀分布 U(0,1)</option>
+            <option value="exponential">指数分布 Exp(1)</option>
+            <option value="bernoulli">伯努利分布 B(0.5)</option>
+          </select>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-pri" onclick="runSampling()" aria-label="运行抽样">▶ 运行抽样</button>
+          <button class="btn btn-sec" onclick="resetAll()" aria-label="重置">↻ 重置</button>
+        </div>
+      </div>
+
+      <!-- Stats Panel -->
+      <div class="panel" style="margin-bottom:14px">
+        <div class="panel-title"><span class="icon">📋</span> 动态统计面板</div>
+        <table class="stats-table" id="statsTable">
+          <tr><th>参数</th><th>数值</th></tr>
+          <tr><td>原始分布</td><td id="stDist">—</td></tr>
+          <tr><td>理论均值 μ</td><td id="stMu">—</td></tr>
+          <tr><td>理论方差 σ²</td><td id="stVar">—</td></tr>
+          <tr><td>理论标准差 σ</td><td id="stSigma">—</td></tr>
+          <tr><td>样本量 n</td><td id="stN">—</td></tr>
+          <tr><td>CLT正态均值 μ</td><td id="stNMu">—</td></tr>
+          <tr><td>CLT正态方差 σ²/n</td><td id="stNVar">—</td></tr>
+          <tr><td>CLT正态标准差 σ/√n</td><td id="stNSigma">—</td></tr>
+          <tr><td>样本均值 X̄</td><td id="stXbar" class="hl">—</td></tr>
+          <tr><td>样本标准差 s</td><td id="stS" class="hl">—</td></tr>
+          <tr><td>抽样次数</td><td id="stSamples">—</td></tr>
+        </table>
+      </div>
+
+      <!-- References -->
+      <div class="panel" style="margin-bottom:14px">
+        <div class="panel-title"><span class="icon">📚</span> 参考文献</div>
+        <ol class="refs">
+          <li>Casella, G. &amp; Berger, R.L. <em>Statistical Inference</em>, 2nd Ed., Duxbury, 2002. §5.5 Central Limit Theorem</li>
+          <li>李贤平, <em>概率论基础</em>, 高等教育出版社, 第3版, 第五章 极限定理</li>
+          <li>OpenStax, <em>Introductory Statistics</em>, Ch.7 The Central Limit Theorem. <a href="https://openstax.org/books/introductory-statistics/pages/7-introduction" target="_blank" rel="noopener">openstax.org</a></li>
+          <li>Wikipedia: <a href="https://en.wikipedia.org/wiki/Central_limit_theorem" target="_blank" rel="noopener">Central limit theorem</a></li>
+        </ol>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">中心极限定理交互式教学工具 · CLT Interactive Teaching Tool</footer>
+</div>
+
+<!-- LayoutFix Badge -->
+<div class="lf-badge" id="lfBadge"></div>
+
+<script>
+/* ============================================================
+   中心极限定理 (CLT) 交互式教学工具 — 核心逻辑
+   ============================================================ */
+
+// ---- State ----
+const S = {
+  mode: 'teach',       // 'teach' | 'explore'
+  step: 0,             // teaching step 0-4
+  n: 5,
+  numSamples: 1000,
+  dist: 'uniform',
+  sampleMeans: [],
+  running: false
+};
+
+// ---- Distribution Info ----
+const DIST = {
+  uniform:     { name:'均匀分布 U(0,1)',   mu:0.5,  var:1/12,     gen:()=>Math.random(),              color:'#4a6cf7' },
+  exponential: { name:'指数分布 Exp(1)',   mu:1,    var:1,         gen:()=>-Math.log(1-Math.random()), color:'#f59e0b' },
+  bernoulli:   { name:'伯努利分布 B(0.5)', mu:0.5,  var:0.25,     gen:()=>Math.random()<0.5?0:1,      color:'#22c55e' }
+};
+
+// ---- Teaching Steps ----
+const STEPS = [
+  {
+    title:'① 原始分布',
+    desc:'首先观察原始分布的形态。均匀分布U(0,1)在[0,1]上等概率取值；指数分布Exp(1)呈右偏长尾；伯努利分布B(0.5)只取0和1两个值。这些分布都不是正态分布，但CLT将告诉我们：无论原始分布如何，样本均值的分布都会趋向正态。',
+    n:2, samples:500, dist:'uniform'
+  },
+  {
+    title:'② 小样本抽样',
+    desc:'现在用较小的样本量 n=2 进行抽样。每次抽取2个独立样本，计算均值X̄，重复多次。观察直方图——即使n=2很小，样本均值分布已开始呈现比原始分布更"集中"的趋势，但与正态曲线仍有明显差距。',
+    n:2, samples:2000, dist:'uniform'
+  },
+  {
+    title:'③ 增大样本量',
+    desc:'将样本量增大到 n=10。每次抽取10个样本再取均值。直方图变得更对称、更"钟形"，正态密度曲线的拟合已相当接近。样本量越大，均值分布越窄（标准差为 σ/√n），越集中于μ附近。',
+    n:10, samples:2000, dist:'uniform'
+  },
+  {
+    title:'④ 收敛到正态',
+    desc:'进一步增大到 n=30（统计学中常用的"大样本"阈值）。直方图与理论正态密度曲线 N(μ, σ²/n) 几乎完美重合！这正是CLT的精髓：当 n→∞ 时，√n(X̄ₙ−μ)/σ → N(0,1)。',
+    n:30, samples:3000, dist:'uniform'
+  },
+  {
+    title:'⑤ 不同原始分布对比',
+    desc:'CLT的惊人之处在于：无论原始分布是什么形状，只要方差有限，样本均值分布都会收敛到正态。切换到指数分布（严重右偏）或伯努利分布（离散两点），增大n，观察直方图如何逐步"变正态"。这就是CLT的普适性！',
+    n:30, samples:3000, dist:'exponential'
+  }
+];
+
+// ---- DOM refs ----
+const $=id=>document.getElementById(id);
+const cvOrig=$('cvOrig'), cvMean=$('cvMean');
+const ctxO=cvOrig.getContext('2d'), ctxM=cvMean.getContext('2d');
+
+// ---- Canvas DPR ----
+function setupCanvas(cv){
+  const dpr=window.devicePixelRatio||1;
+  const rect=cv.getBoundingClientRect();
+  const w=cv.width, h=cv.height;
+  cv.width=w*dpr; cv.height=h*dpr;
+  cv.style.width=w+'px'; cv.style.height=h+'px';
+  const ctx=cv.getContext('2d');
+  ctx.scale(dpr,dpr);
+  return {ctx,w,h};
+}
+
+let dimsO, dimsM;
+function initCanvases(){
+  // Reset to logical size first
+  cvOrig.width=600; cvOrig.height=220;
+  cvMean.width=600; cvMean.height=320;
+  dimsO=setupCanvas(cvOrig);
+  dimsM=setupCanvas(cvMean);
+}
+
+// ---- Sampling ----
+function sampleMean(n, gen){
+  let sum=0;
+  for(let i=0;i<n;i++) sum+=gen();
+  return sum/n;
+}
+
+function runSampling(){
+  const d=DIST[S.dist];
+  S.n=+$('sliderN').value;
+  S.numSamples=+$('sliderS').value;
+  S.sampleMeans=[];
+  for(let i=0;i<S.numSamples;i++){
+    S.sampleMeans.push(sampleMean(S.n, d.gen));
+  }
+  updateStats();
+  drawAll();
+}
+
+// ---- Stats ----
+function updateStats(){
+  const d=DIST[S.dist];
+  const mu=d.mu, v=d.var, sig=Math.sqrt(v);
+  const n=S.n;
+  const nVar=v/n, nSig=Math.sqrt(nVar);
+
+  $('stDist').textContent=d.name;
+  $('stMu').textContent=mu.toFixed(4);
+  $('stVar').textContent=v.toFixed(4);
+  $('stSigma').textContent=sig.toFixed(4);
+  $('stN').textContent=n;
+  $('stNMu').textContent=mu.toFixed(4);
+  $('stNVar').textContent=nVar.toFixed(4);
+  $('stNSigma').textContent=nSig.toFixed(4);
+
+  if(S.sampleMeans.length>0){
+    const m=S.sampleMeans;
+    const xbar=m.reduce((a,b)=>a+b,0)/m.length;
+    const s2=m.reduce((a,b)=>a+(b-xbar)**2,0)/m.length;
+    $('stXbar').textContent=xbar.toFixed(4);
+    $('stS').textContent=Math.sqrt(s2).toFixed(4);
+    $('stSamples').textContent=m.length;
+  } else {
+    $('stXbar').textContent='—';
+    $('stS').textContent='—';
+    $('stSamples').textContent='—';
+  }
+}
+
+// ---- Drawing Helpers ----
+function clearCanvas(ctx,w,h){
+  ctx.clearRect(0,0,w,h);
+  ctx.fillStyle='#fafbfc';
+  ctx.fillRect(0,0,w,h);
+}
+
+// Margins
+const M={top:28,right:16,bottom:32,left:48};
+
+function plotArea(w,h){
+  return {x:M.left,y:M.top,w:w-M.left-M.right,h:h-M.top-M.bottom};
+}
+
+function drawAxes(ctx,pa,xMin,xMax,yMax,labelX,labelY){
+  const {x,y,w,h}=pa;
+  // X axis
+  ctx.strokeStyle='#cbd5e1'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(x,y+h); ctx.lineTo(x+w,y+h); ctx.stroke();
+  // Y axis
+  ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x,y+h); ctx.stroke();
+
+  ctx.fillStyle='#64748b'; ctx.font='11px sans-serif'; ctx.textAlign='center';
+  // X ticks
+  const xTicks=5;
+  for(let i=0;i<=xTicks;i++){
+    const v=xMin+(xMax-xMin)*i/xTicks;
+    const px=x+w*i/xTicks;
+    ctx.fillText(v.toFixed(2),px,y+h+14);
+    if(i>0&&i<xTicks){
+      ctx.strokeStyle='#e2e6ea'; ctx.beginPath(); ctx.moveTo(px,y); ctx.lineTo(px,y+h); ctx.stroke();
+    }
+  }
+  // Y ticks
+  ctx.textAlign='right';
+  const yTicks=4;
+  for(let i=0;i<=yTicks;i++){
+    const v=yMax*i/yTicks;
+    const py=y+h-h*i/yTicks;
+    ctx.fillText(v.toFixed(1),x-6,py+4);
+    if(i>0){
+      ctx.strokeStyle='#f1f5f9'; ctx.beginPath(); ctx.moveTo(x,py); ctx.lineTo(x+w,py); ctx.stroke();
+    }
+  }
+  // Labels
+  ctx.fillStyle='#94a3b8'; ctx.font='10px sans-serif'; ctx.textAlign='center';
+  ctx.fillText(labelX,x+w/2,y+h+26);
+  ctx.save(); ctx.translate(10,y+h/2); ctx.rotate(-Math.PI/2); ctx.fillText(labelY,0,0); ctx.restore();
+}
+
+// ---- Draw Original Distribution ----
+function drawOrigDist(){
+  const {ctx,w,h}=dimsO;
+  clearCanvas(ctx,w,h);
+  const pa=plotArea(w,h);
+  const d=DIST[S.dist];
+  const col=d.color;
+
+  let xMin,xMax,yMax,fn;
+  if(S.dist==='uniform'){
+    xMin=-0.2; xMax=1.2; yMax=1.3;
+    fn=x=>(x>=0&&x<=1)?1:0;
+  } else if(S.dist==='exponential'){
+    xMin=-0.2; xMax=5; yMax=1.1;
+    fn=x=>x>=0?Math.exp(-Math.min(x,700)):0;
+  } else {
+    xMin=-0.3; xMax=1.3; yMax=0.7;
+    fn=x=>0; // drawn as bars
+  }
+
+  drawAxes(ctx,pa,xMin,xMax,yMax,'x','f(x)');
+
+  const {x:px,y:py,w:pw,h:ph}=pa;
+  const xToV=v=>px+pw*(v-xMin)/(xMax-xMin);
+  const yToV=v=>py+ph-ph*v/yMax;
+
+  if(S.dist==='bernoulli'){
+    // Draw two bars at 0 and 1
+    const barW=Math.min(pw*0.12,30);
+    [0,1].forEach(v=>{
+      const cx=xToV(v);
+      const cy=yToV(0.5);
+      ctx.fillStyle=col; ctx.globalAlpha=0.7;
+      ctx.fillRect(cx-barW/2,cy,barW,yToV(0)-cy);
+      ctx.globalAlpha=1;
+      ctx.strokeStyle=col; ctx.lineWidth=1.5;
+      ctx.strokeRect(cx-barW/2,cy,barW,yToV(0)-cy);
+      ctx.fillStyle='#1e293b'; ctx.font='11px sans-serif'; ctx.textAlign='center';
+      ctx.fillText('p=0.5',cx,cy-6);
+    });
+  } else {
+    // Draw PDF curve
+    ctx.beginPath();
+    const steps=200;
+    for(let i=0;i<=steps;i++){
+      const v=xMin+(xMax-xMin)*i/steps;
+      const fv=fn(v);
+      const sx=xToV(v), sy=yToV(fv);
+      i===0?ctx.moveTo(sx,sy):ctx.lineTo(sx,sy);
+    }
+    ctx.strokeStyle=col; ctx.lineWidth=2.5; ctx.stroke();
+
+    // Fill under curve
+    ctx.lineTo(xToV(xMax),yToV(0));
+    ctx.lineTo(xToV(xMin),yToV(0));
+    ctx.closePath();
+    ctx.fillStyle=col; ctx.globalAlpha=0.12; ctx.fill(); ctx.globalAlpha=1;
+  }
+
+  // Label
+  ctx.fillStyle='#1e293b'; ctx.font='bold 12px sans-serif'; ctx.textAlign='left';
+  ctx.fillText(d.name,px+6,py+14);
+}
+
+// ---- Draw Sample Mean Histogram + Normal Curve ----
+function drawMeanHist(){
+  const {ctx,w,h}=dimsM;
+  clearCanvas(ctx,w,h);
+  const pa=plotArea(w,h);
+  const {x:px,y:py,w:pw,h:ph}=pa;
+  const d=DIST[S.dist];
+  const mu=d.mu, sig=Math.sqrt(d.var);
+  const nSig=sig/Math.sqrt(S.n);
+  const col=d.color;
+
+  if(S.sampleMeans.length===0){
+    drawAxes(ctx,pa,0,1,1,'样本均值 X̄','频率密度');
+    ctx.fillStyle='#94a3b8'; ctx.font='13px sans-serif'; ctx.textAlign='center';
+    ctx.fillText('点击"运行抽样"开始',px+pw/2,py+ph/2);
+    return;
+  }
+
+  const m=S.sampleMeans;
+  const mMin=Math.min(...m), mMax=Math.max(...m);
+  // Extend range a bit
+  const range=mMax-mMin||1;
+  const lo=mMin-range*0.15, hi=mMax+range*0.15;
+
+  // Histogram bins
+  const numBins=Math.min(50, Math.max(20, Math.round(Math.sqrt(m.length))));
+  const binW=(hi-lo)/numBins;
+  const bins=new Array(numBins).fill(0);
+  m.forEach(v=>{
+    let idx=Math.floor((v-lo)/binW);
+    if(idx<0) idx=0; if(idx>=numBins) idx=numBins-1;
+    bins[idx]++;
+  });
+  // Normalize to density
+  const density=bins.map(c=>c/(m.length*binW));
+  const yMax=Math.max(...density)*1.25;
+
+  // Also compute normal curve max for y scaling
+  const normMax=1/(nSig*Math.sqrt(2*Math.PI));
+  const finalYMax=Math.max(yMax, normMax*1.1);
+
+  drawAxes(ctx,pa,lo,hi,finalYMax,'样本均值 X̄','频率密度');
+
+  const xToV=v=>px+pw*(v-lo)/(hi-lo);
+  const yToV=v=>py+ph-ph*v/finalYMax;
+
+  // Draw histogram bars
+  for(let i=0;i<numBins;i++){
+    const bLo=lo+i*binW, bHi=bLo+binW;
+    const sx1=xToV(bLo), sx2=xToV(bHi);
+    const sy1=yToV(density[i]), sy2=yToV(0);
+    ctx.fillStyle=col; ctx.globalAlpha=0.45;
+    ctx.fillRect(sx1,sy1,sx2-sx1,sy2-sy1);
+    ctx.globalAlpha=1;
+    ctx.strokeStyle=col; ctx.lineWidth=0.8;
+    ctx.strokeRect(sx1,sy1,sx2-sx1,sy2-sy1);
+  }
+
+  // Draw normal density curve N(mu, sigma^2/n)
+  ctx.beginPath();
+  const steps=200;
+  for(let i=0;i<=steps;i++){
+    const v=lo+(hi-lo)*i/steps;
+    const z=(v-mu)/nSig;
+    const fv=1/(nSig*Math.sqrt(2*Math.PI))*Math.exp(-Math.min(z*z/2,700));
+    const sx=xToV(v), sy=yToV(fv);
+    i===0?ctx.moveTo(sx,sy):ctx.lineTo(sx,sy);
+  }
+  ctx.strokeStyle='#ef4444'; ctx.lineWidth=2.5; ctx.setLineDash([6,3]); ctx.stroke(); ctx.setLineDash([]);
+
+  // Legend
+  ctx.fillStyle=col; ctx.globalAlpha=0.6;
+  ctx.fillRect(px+pw-150,py+6,14,10); ctx.globalAlpha=1;
+  ctx.fillStyle='#1e293b'; ctx.font='10px sans-serif'; ctx.textAlign='left';
+  ctx.fillText('样本均值直方图',px+pw-132,py+15);
+
+  ctx.strokeStyle='#ef4444'; ctx.lineWidth=2; ctx.setLineDash([6,3]);
+  ctx.beginPath(); ctx.moveTo(px+pw-150,py+26); ctx.lineTo(px+pw-136,py+26); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle='#1e293b';
+  ctx.fillText('N(μ, σ²/n) 理论正态',px+pw-132,py+29);
+
+  // Info
+  ctx.fillStyle='#64748b'; ctx.font='10px sans-serif'; ctx.textAlign='left';
+  ctx.fillText(`n=${S.n}  抽样${S.sampleMeans.length}次`,px+6,py+14);
+}
+
+function drawAll(){
+  drawOrigDist();
+  drawMeanHist();
+}
+
+// ---- Param Change ----
+function onParamChange(){
+  $('valN').textContent=$('sliderN').value;
+  $('valS').textContent=$('sliderS').value;
+  S.n=+$('sliderN').value;
+  S.numSamples=+$('sliderS').value;
+  S.dist=$('selDist').value;
+  updateStats();
+  drawOrigDist();
+  // Don't auto-run sampling in explore mode; just update orig dist
+  // In teach mode, auto-run
+  if(S.mode==='teach') runSampling();
+}
+
+// ---- Mode Switch ----
+function switchMode(mode){
+  S.mode=mode;
+  $('tabTeach').classList.toggle('active',mode==='teach');
+  $('tabExplore').classList.toggle('active',mode==='explore');
+  $('tabTeach').setAttribute('aria-selected',mode==='teach');
+  $('tabExplore').setAttribute('aria-selected',mode==='explore');
+  $('panelTeach').style.display=mode==='teach'?'block':'none';
+  if(mode==='teach') setStep(S.step);
+  else { S.sampleMeans=[]; updateStats(); drawAll(); }
+}
+
+// ---- Teaching Steps ----
+function buildStepsNav(){
+  const nav=$('stepsNav');
+  nav.innerHTML='';
+  STEPS.forEach((s,i)=>{
+    const btn=document.createElement('button');
+    btn.className='step-btn'+(i===S.step?' active':'');
+    btn.textContent=s.title;
+    btn.setAttribute('aria-label',s.title);
+    btn.onclick=()=>setStep(i);
+    nav.appendChild(btn);
+  });
+}
+
+function setStep(i){
+  S.step=i;
+  const s=STEPS[i];
+  // Update controls
+  $('sliderN').value=s.n; $('valN').textContent=s.n;
+  $('sliderS').value=s.samples; $('valS').textContent=s.samples;
+  $('selDist').value=s.dist;
+  S.n=s.n; S.numSamples=s.samples; S.dist=s.dist;
+  // Update step desc
+  $('stepDesc').textContent=s.desc;
+  // Update nav
+  const btns=$('stepsNav').querySelectorAll('.step-btn');
+  btns.forEach((b,j)=>{
+    b.classList.toggle('active',j===i);
+    b.classList.toggle('done',j<i);
+  });
+  // Run sampling
+  runSampling();
+}
+
+// ---- Reset ----
+function resetAll(){
+  S.sampleMeans=[];
+  if(S.mode==='explore'){
+    $('sliderN').value=5; $('valN').textContent=5;
+    $('sliderS').value=1000; $('valS').textContent=1000;
+    $('selDist').value='uniform';
+    S.n=5; S.numSamples=1000; S.dist='uniform';
+  }
+  updateStats();
+  drawAll();
+}
+
+// ---- LayoutFix ----
+const LayoutFix=(function(){
+  const badge=$('lfBadge');
+  let issues=[];
+
+  function show(msg,type){
+    badge.textContent=msg;
+    badge.className='lf-badge show '+(type||'');
+    clearTimeout(badge._t);
+    badge._t=setTimeout(()=>badge.classList.remove('show'),3000);
+  }
+
+  function check(){
+    issues=[];
+    const grid=document.querySelector('.main-grid');
+    if(!grid) return issues;
+    const cs=getComputedStyle(grid);
+    // Check grid columns
+    const cols=cs.gridTemplateColumns;
+    if(cols&&cols.split(' ').length<2&&window.innerWidth>900){
+      issues.push('Grid未正确生成双列');
+    }
+    // Check overflow
+    const panels=document.querySelectorAll('.panel');
+    panels.forEach(p=>{
+      if(p.scrollWidth>p.clientWidth+2){
+        issues.push('面板溢出: '+p.querySelector('.panel-title')?.textContent);
+      }
+    });
+    // Check canvas
+    document.querySelectorAll('canvas').forEach(cv=>{
+      if(cv.width===0||cv.height===0) issues.push('Canvas尺寸为0');
+    });
+    return issues;
+  }
+
+  function applyFixes(){
+    const grid=document.querySelector('.main-grid');
+    if(!grid) return;
+    // Force reflow
+    if(window.innerWidth<=900){
+      grid.style.gridTemplateColumns='1fr';
+    } else {
+      grid.style.gridTemplateColumns='minmax(320px,1fr) minmax(200px,280px)';
+    }
+  }
+
+  function run(){
+    applyFixes();
+    const iss=check();
+    if(iss.length===0){
+      show('✓ Layout OK','ok');
+    } else {
+      show('⚠ '+iss.join('; '),'err');
+    }
+  }
+
+  return {check,applyFixes,run};
+})();
+
+// ---- Init ----
+function init(){
+  initCanvases();
+  buildStepsNav();
+  setStep(0);
+  // Debounced resize
+  let resizeTimer;
+  window.addEventListener('resize',()=>{
+    clearTimeout(resizeTimer);
+    resizeTimer=setTimeout(()=>{
+      initCanvases();
+      drawAll();
+      LayoutFix.run();
+    },200);
+  });
+  // Run LayoutFix after paint
+  requestAnimationFrame(()=>setTimeout(LayoutFix.run,100));
+}
+
+// Wait for DOM
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init);
+else init();
+</script>
+</body>
+</html>

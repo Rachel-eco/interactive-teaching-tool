@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>泰勒级数逼近 — 交互式教学工具</title>
+<style>
+/* ========== CSS Reset & Variables ========== */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --c-bg:#f5f7fa;--c-panel:#fff;--c-border:#d0d7de;--c-text:#1f2937;--c-muted:#6b7280;
+  --c-accent:#2563eb;--c-accent2:#7c3aed;--c-danger:#dc2626;--c-success:#16a34a;
+  --c-fn:#2563eb;--c-taylor:#dc2626;--c-error:#16a34a;
+  --r:8px;--shadow:0 1px 3px rgba(0,0,0,.1),0 1px 2px rgba(0,0,0,.06);
+  --shadow-lg:0 4px 12px rgba(0,0,0,.1);
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans SC",sans-serif;
+  --mono:"Cascadia Code","Fira Code",Consolas,monospace;
+}
+html{font-size:16px;scroll-behavior:smooth}
+body{font-family:var(--font);background:var(--c-bg);color:var(--c-text);line-height:1.6;min-height:100vh}
+
+/* ========== Layout ========== */
+.app-header{background:linear-gradient(135deg,#1e3a5f 0%,#2563eb 100%);color:#fff;padding:1rem 1.5rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem}
+.app-header h1{font-size:1.35rem;font-weight:700;letter-spacing:.02em}
+.app-header .subtitle{font-size:.85rem;opacity:.85}
+.mode-toggle{display:flex;gap:.5rem}
+.mode-btn{padding:.4rem 1rem;border:2px solid rgba(255,255,255,.5);border-radius:var(--r);background:transparent;color:#fff;cursor:pointer;font-size:.85rem;font-weight:600;transition:all .2s}
+.mode-btn:hover{border-color:#fff;background:rgba(255,255,255,.15)}
+.mode-btn.active{background:#fff;color:#2563eb;border-color:#fff}
+
+.main-grid{display:grid;grid-template-columns:minmax(280px,1fr) minmax(320px,2fr);gap:1rem;padding:1rem;max-width:1400px;margin:0 auto}
+@media(max-width:900px){.main-grid{grid-template-columns:1fr;}}
+@media(max-width:600px){.main-grid{padding:.5rem;gap:.5rem}.app-header{padding:.75rem 1rem}}
+
+/* ========== Panel ========== */
+.panel{background:var(--c-panel);border:1px solid var(--c-border);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
+.panel-header{padding:.6rem 1rem;border-bottom:1px solid var(--c-border);font-weight:700;font-size:.9rem;display:flex;align-items:center;gap:.5rem}
+.panel-body{padding:.75rem 1rem}
+
+/* ========== Controls ========== */
+.controls-panel{max-height:70vh;overflow-y:auto}
+.control-group{margin-bottom:.75rem}
+.control-group label{display:block;font-size:.8rem;font-weight:600;color:var(--c-muted);margin-bottom:.25rem}
+.control-group select,.control-group input[type=range]{width:100%;font-size:.85rem}
+.control-group select{padding:.35rem .5rem;border:1px solid var(--c-border);border-radius:4px;background:var(--c-panel);cursor:pointer}
+.control-group input[type=range]{-webkit-appearance:none;height:6px;background:#e5e7eb;border-radius:3px;outline:none;cursor:pointer}
+.control-group input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;background:var(--c-accent);border-radius:50%;cursor:pointer;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.range-value{display:inline-block;font-family:var(--mono);font-size:.8rem;color:var(--c-accent);font-weight:600;margin-left:.25rem}
+
+.checkbox-row{display:flex;align-items:center;gap:.4rem;font-size:.85rem;cursor:pointer}
+.checkbox-row input{accent-color:var(--c-accent)}
+
+/* ========== Teaching Steps ========== */
+.teach-steps{counter-reset:step}
+.teach-step{padding:.5rem .75rem;margin-bottom:.35rem;border-radius:6px;cursor:pointer;font-size:.82rem;display:flex;align-items:flex-start;gap:.5rem;border:1px solid transparent;transition:all .2s}
+.teach-step:hover{background:#f0f5ff;border-color:#bfdbfe}
+.teach-step.active{background:#eff6ff;border-color:#93c5fd;font-weight:600}
+.teach-step::before{counter-increment:step;content:counter(step);background:var(--c-accent);color:#fff;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;flex-shrink:0;margin-top:1px}
+.step-desc{font-size:.78rem;color:var(--c-muted);margin-top:.15rem;line-height:1.4}
+
+/* ========== Canvas ========== */
+.canvas-wrapper{position:relative;background:#fff;border-radius:var(--r);overflow:hidden}
+.canvas-wrapper canvas{display:block;width:100%;max-width:100%;cursor:crosshair}
+.canvas-legend{position:absolute;top:8px;right:8px;background:rgba(255,255,255,.92);border:1px solid var(--c-border);border-radius:6px;padding:.35rem .6rem;font-size:.72rem;line-height:1.6;box-shadow:var(--shadow)}
+.legend-item{display:flex;align-items:center;gap:.35rem}
+.legend-line{width:20px;height:3px;border-radius:1px}
+.legend-line.dashed{background:repeating-linear-gradient(90deg,var(--c-taylor) 0,var(--c-taylor) 5px,transparent 5px,transparent 9px)}
+.legend-line.solid-fn{background:var(--c-fn)}
+.legend-line.solid-err{background:var(--c-error)}
+.canvas-coords{position:absolute;bottom:6px;left:8px;font-family:var(--mono);font-size:.7rem;color:var(--c-muted);background:rgba(255,255,255,.85);padding:.15rem .4rem;border-radius:4px}
+
+/* ========== Formula Panel ========== */
+.formula-panel{font-family:var(--mono);font-size:.82rem;line-height:1.7}
+.formula-panel .formula-title{font-family:var(--font);font-weight:700;font-size:.85rem;margin-bottom:.3rem;color:var(--c-accent)}
+.formula-panel .formula-line{padding:.15rem 0;word-break:break-all}
+.formula-panel .coeff{color:var(--c-accent2);font-weight:600}
+.formula-panel .convergence-info{margin-top:.5rem;padding:.4rem .6rem;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:4px;font-size:.78rem;color:#166534}
+.formula-panel .remainder-info{margin-top:.35rem;padding:.4rem .6rem;background:#fefce8;border:1px solid #fde68a;border-radius:4px;font-size:.78rem;color:#854d0e}
+
+/* ========== Reference Panel ========== */
+.ref-panel{font-size:.78rem;line-height:1.6;color:var(--c-muted)}
+.ref-panel li{margin-bottom:.3rem;padding-left:.2rem}
+.ref-panel .ref-tag{display:inline-block;background:#e0e7ff;color:#3730a3;padding:.05rem .35rem;border-radius:3px;font-size:.7rem;font-weight:600;margin-right:.3rem}
+
+/* ========== Toast ========== */
+.toast{position:fixed;bottom:1.5rem;left:50%;transform:translateX(-50%);background:#1f2937;color:#fff;padding:.5rem 1.2rem;border-radius:var(--r);font-size:.82rem;box-shadow:var(--shadow-lg);z-index:999;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.show{opacity:1}
+
+/* ========== Animations ========== */
+@media(prefers-reduced-motion:reduce){
+  *{transition-duration:0s!important;animation-duration:0s!important}
+}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.fade-in{animation:fadeIn .3s ease-out}
+
+/* ========== Scrollbar ========== */
+.controls-panel::-webkit-scrollbar{width:5px}
+.controls-panel::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:3px}
+.controls-panel::-webkit-scrollbar-track{background:transparent}
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="app-header">
+  <div>
+    <h1>📐 泰勒级数逼近</h1>
+    <div class="subtitle">Taylor Series Approximation — 交互式教学工具</div>
+  </div>
+  <div class="mode-toggle">
+    <button class="mode-btn active" id="btnTeach" aria-label="切换到教学模式" onclick="switchMode('teach')">📖 教学模式</button>
+    <button class="mode-btn" id="btnExplore" aria-label="切换到探索模式" onclick="switchMode('explore')">🔬 探索模式</button>
+  </div>
+</header>
+
+<!-- Main Grid -->
+<div class="main-grid">
+
+  <!-- Left: Controls -->
+  <div class="controls-panel panel" id="controlsPanel">
+    <div class="panel-header">⚙️ 参数控制</div>
+    <div class="panel-body">
+
+      <div class="control-group">
+        <label for="selFunc">函数 f(x)</label>
+        <select id="selFunc" aria-label="选择函数" onchange="onParamChange()">
+          <option value="exp">eˣ</option>
+          <option value="sin">sin(x)</option>
+          <option value="cos">cos(x)</option>
+          <option value="ln1px">ln(1+x)</option>
+          <option value="inv1mx">1/(1−x)</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label for="sliderN">展开阶数 n <span class="range-value" id="valN">3</span></label>
+        <input type="range" id="sliderN" min="1" max="20" value="3" aria-label="展开阶数" oninput="onParamChange()">
+      </div>
+
+      <div class="control-group">
+        <label for="sliderA">展开中心 x₀ <span class="range-value" id="valA">0</span></label>
+        <input type="range" id="sliderA" min="-2" max="2" step="0.1" value="0" aria-label="展开中心" oninput="onParamChange()">
+      </div>
+
+      <div class="control-group">
+        <label class="checkbox-row">
+          <input type="checkbox" id="chkError" aria-label="显示误差曲线" onchange="onParamChange()">
+          显示误差曲线 |f(x) − Tₙ(x)|
+        </label>
+      </div>
+
+      <div class="control-group">
+        <label class="checkbox-row">
+          <input type="checkbox" id="chkGrid" checked aria-label="显示网格" onchange="onParamChange()">
+          显示网格线
+        </label>
+      </div>
+
+      <!-- Teaching Steps (shown in teach mode) -->
+      <div id="teachSteps" class="fade-in">
+        <div class="panel-header" style="margin-top:.5rem;border-top:1px solid var(--c-border);padding-top:.6rem">📚 教学步骤</div>
+        <div class="teach-steps">
+          <div class="teach-step active" data-step="1" onclick="goStep(1)">
+            <div>
+              线性逼近（一阶）
+              <div class="step-desc">用切线近似函数，理解 f(x) ≈ f(a) + f′(a)(x−a)</div>
+            </div>
+          </div>
+          <div class="teach-step" data-step="2" onclick="goStep(2)">
+            <div>
+              二次逼近
+              <div class="step-desc">加入二阶项，观察抛物线拟合的改进</div>
+            </div>
+          </div>
+          <div class="teach-step" data-step="3" onclick="goStep(3)">
+            <div>
+              高阶逼近
+              <div class="step-desc">逐步增加阶数，观察逼近精度的变化</div>
+            </div>
+          </div>
+          <div class="teach-step" data-step="4" onclick="goStep(4)">
+            <div>
+              不同展开中心
+              <div class="step-desc">改变 x₀，理解局部逼近与展开中心的关系</div>
+            </div>
+          </div>
+          <div class="teach-step" data-step="5" onclick="goStep(5)">
+            <div>
+              收敛半径
+              <div class="step-desc">观察不同函数的收敛域与发散行为</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: Canvas + Formula + Ref -->
+  <div style="display:flex;flex-direction:column;gap:1rem">
+
+    <!-- Canvas -->
+    <div class="panel">
+      <div class="canvas-wrapper" id="canvasWrapper">
+        <canvas id="mainCanvas" aria-label="泰勒级数逼近可视化"></canvas>
+        <div class="canvas-legend" id="legend">
+          <div class="legend-item"><span class="legend-line solid-fn"></span> f(x) 原函数</div>
+          <div class="legend-item"><span class="legend-line dashed"></span> Tₙ(x) 泰勒逼近</div>
+          <div class="legend-item" id="legendError" style="display:none"><span class="legend-line solid-err"></span> 误差 |f−Tₙ|</div>
+        </div>
+        <div class="canvas-coords" id="coordsDisplay">x: —, y: —</div>
+      </div>
+    </div>
+
+    <!-- Formula Panel -->
+    <div class="panel">
+      <div class="panel-header">📝 泰勒公式与余项</div>
+      <div class="panel-body formula-panel" id="formulaPanel">
+        <!-- dynamically filled -->
+      </div>
+    </div>
+
+    <!-- Reference Panel -->
+    <div class="panel">
+      <div class="panel-header">📖 参考文献</div>
+      <div class="panel-body ref-panel">
+        <ul style="list-style:none;padding:0">
+          <li><span class="ref-tag">教材</span>Stewart, <em>Calculus</em>, 8th Edition, Cengage Learning, 2015. §11.10 Taylor and Maclaurin Series</li>
+          <li><span class="ref-tag">教材</span>华东师范大学数学系, <em>数学分析</em>(第五版), 高等教育出版社, 2019. 第四章 §5 泰勒公式</li>
+          <li><span class="ref-tag">经典</span>Rudin, <em>Principles of Mathematical Analysis</em>, 3rd Ed., McGraw-Hill, 1976. Ch.3 &amp; Ch.8</li>
+          <li><span class="ref-tag">拓展</span>Apostol, <em>Mathematical Analysis</em>, 2nd Ed., Addison-Wesley, 1974. Ch.12 Power Series</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   Taylor Series Approximation — Interactive Teaching Tool
+   ============================================================ */
+
+// ---- State ----
+let currentMode = 'teach'; // 'teach' | 'explore'
+let currentStep = 1;
+let animId = null;
+
+// ---- DOM refs ----
+const canvas = document.getElementById('mainCanvas');
+const ctx = canvas.getContext('2d');
+const selFunc = document.getElementById('selFunc');
+const sliderN = document.getElementById('sliderN');
+const sliderA = document.getElementById('sliderA');
+const valN = document.getElementById('valN');
+const valA = document.getElementById('valA');
+const chkError = document.getElementById('chkError');
+const chkGrid = document.getElementById('chkGrid');
+const formulaPanel = document.getElementById('formulaPanel');
+const coordsDisplay = document.getElementById('coordsDisplay');
+const legendError = document.getElementById('legendError');
+const teachSteps = document.getElementById('teachSteps');
+
+// ---- Function definitions ----
+const FUNCTIONS = {
+  exp: {
+    name: 'eˣ',
+    tex: 'e^x',
+    f: x => Math.exp(Math.max(-700, Math.min(700, x))),
+    // nth derivative at a: e^a for all n
+    nthDerivAt: (n, a) => Math.exp(Math.max(-700, Math.min(700, a))),
+    xRange: () => [-5, 5],
+    convergence: '(-∞, +∞)',
+    convergenceType: 'all',
+    domainCheck: () => true
+  },
+  sin: {
+    name: 'sin(x)',
+    tex: '\\sin(x)',
+    f: x => Math.sin(x),
+    // cycle: sin, cos, -sin, -cos
+    nthDerivAt: (n, a) => {
+      const r = n % 4;
+      if (r === 0) return Math.sin(a);
+      if (r === 1) return Math.cos(a);
+      if (r === 2) return -Math.sin(a);
+      return -Math.cos(a);
+    },
+    xRange: () => [-2 * Math.PI, 2 * Math.PI],
+    convergence: '(-∞, +∞)',
+    convergenceType: 'all',
+    domainCheck: () => true
+  },
+  cos: {
+    name: 'cos(x)',
+    tex: '\\cos(x)',
+    f: x => Math.cos(x),
+    // cycle: cos, -sin, -cos, sin
+    nthDerivAt: (n, a) => {
+      const r = n % 4;
+      if (r === 0) return Math.cos(a);
+      if (r === 1) return -Math.sin(a);
+      if (r === 2) return -Math.cos(a);
+      return Math.sin(a);
+    },
+    xRange: () => [-2 * Math.PI, 2 * Math.PI],
+    convergence: '(-∞, +∞)',
+    convergenceType: 'all',
+    domainCheck: () => true
+  },
+  ln1px: {
+    name: 'ln(1+x)',
+    tex: '\\ln(1+x)',
+    f: x => (1 + x > 0) ? Math.log(1 + x) : NaN,
+    // f^(n)(a) = (-1)^(n+1) * (n-1)! / (1+a)^n  for n>=1; f(a) = ln(1+a)
+    nthDerivAt: (n, a) => {
+      if (n === 0) return Math.log(1 + a);
+      const sign = (n % 2 === 1) ? 1 : -1; // (-1)^(n+1)
+      // (n-1)! / (1+a)^n — compute via log to avoid overflow
+      const logFact = logFactorial(n - 1);
+      const denom = Math.pow(1 + a, n);
+      if (Math.abs(denom) < 1e-12) return NaN;
+      const raw = sign * Math.exp(logFact) / denom;
+      if (!isFinite(raw)) return NaN;
+      return raw;
+    },
+    xRange: () => [-0.95, 3],
+    convergence: '(-1, 1]',
+    convergenceType: 'finite',
+    domainCheck: x => 1 + x > 0
+  },
+  inv1mx: {
+    name: '1/(1−x)',
+    tex: '\\frac{1}{1-x}',
+    f: x => (Math.abs(1 - x) < 1e-10) ? NaN : 1 / (1 - x),
+    // f^(n)(a) = n! / (1-a)^(n+1)
+    nthDerivAt: (n, a) => {
+      const denom = Math.pow(1 - a, n + 1);
+      if (Math.abs(denom) < 1e-12) return NaN;
+      const logVal = logFactorial(n) - Math.log(Math.abs(denom));
+      if (logVal > 500) return NaN;
+      const sign = denom >= 0 ? 1 : -1;
+      return sign * Math.exp(logVal);
+    },
+    xRange: () => [-3, 0.95],
+    convergence: '(-1, 1)',
+    convergenceType: 'finite',
+    domainCheck: x => Math.abs(1 - x) > 1e-10
+  }
+};
+
+// ---- Utility: log(n!) via Stirling for large n ----
+function logFactorial(n) {
+  if (n <= 1) return 0;
+  if (n <= 20) {
+    let s = 0;
+    for (let i = 2; i <= n; i++) s += Math.log(i);
+    return s;
+  }
+  // Stirling approximation
+  return 0.5 * Math.log(2 * Math.PI * n) + n * Math.log(n / Math.E);
+}
+
+// ---- Compute Taylor coefficients c_k = f^(k)(a) / k! ----
+function taylorCoeffs(funcKey, a, maxN) {
+  const fn = FUNCTIONS[funcKey];
+  const coeffs = [];
+  for (let k = 0; k <= maxN; k++) {
+    const deriv = fn.nthDerivAt(k, a);
+    if (!isFinite(deriv)) { coeffs.push(NaN); continue; }
+    const logKFact = logFactorial(k);
+    const logAbs = Math.log(Math.abs(deriv) + 1e-300) - logKFact;
+    if (logAbs > 500) { coeffs.push(NaN); continue; }
+    const sign = deriv >= 0 ? 1 : -1;
+    coeffs.push(sign * Math.exp(logAbs));
+  }
+  return coeffs;
+}
+
+// ---- Evaluate Taylor polynomial T_n(x) using Horner-like with (x-a) ----
+function evalTaylor(coeffs, a, x, n) {
+  const dx = x - a;
+  let result = 0;
+  let dxPow = 1; // (x-a)^0
+  for (let k = 0; k <= n && k < coeffs.length; k++) {
+    if (isNaN(coeffs[k])) return NaN;
+    result += coeffs[k] * dxPow;
+    dxPow *= dx;
+    // overflow guard
+    if (Math.abs(result) > 1e15 || Math.abs(dxPow) > 1e15) return NaN;
+  }
+  return result;
+}
+
+// ---- Canvas setup with DPR ----
+let dpr = 1;
+let cw = 0, ch = 0; // logical size
+
+function setupCanvas() {
+  dpr = window.devicePixelRatio || 1;
+  const wrapper = document.getElementById('canvasWrapper');
+  const rect = wrapper.getBoundingClientRect();
+  cw = rect.width;
+  ch = Math.max(360, Math.min(520, cw * 0.55));
+  canvas.width = cw * dpr;
+  canvas.height = ch * dpr;
+  canvas.style.width = cw + 'px';
+  canvas.style.height = ch + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+// ---- Viewport (world coords) ----
+let viewXMin = -5, viewXMax = 5, viewYMin = -5, viewYMax = 5;
+
+function worldToScreen(wx, wy) {
+  const sx = (wx - viewXMin) / (viewXMax - viewXMin) * cw;
+  const sy = (1 - (wy - viewYMin) / (viewYMax - viewYMin)) * ch;
+  return [sx, sy];
+}
+function screenToWorld(sx, sy) {
+  const wx = sx / cw * (viewXMax - viewXMin) + viewXMin;
+  const wy = (1 - sy / ch) * (viewYMax - viewYMin) + viewYMin;
+  return [wx, wy];
+}
+
+// ---- Compute nice Y range ----
+function computeYRange(funcKey, a, n, coeffs) {
+  const fn = FUNCTIONS[funcKey];
+  const xMin = viewXMin, xMax = viewXMax;
+  const samples = 300;
+  let yLo = Infinity, yHi = -Infinity;
+  for (let i = 0; i <= samples; i++) {
+    const x = xMin + (xMax - xMin) * i / samples;
+    const yf = fn.f(x);
+    const yt = evalTaylor(coeffs, a, x, n);
+    if (isFinite(yf)) { yLo = Math.min(yLo, yf); yHi = Math.max(yHi, yf); }
+    if (isFinite(yt)) { yLo = Math.min(yLo, yt); yHi = Math.max(yHi, yt); }
+  }
+  if (!isFinite(yLo) || !isFinite(yHi)) { yLo = -5; yHi = 5; }
+  // clamp
+  yLo = Math.max(yLo, -50);
+  yHi = Math.min(yHi, 50);
+  if (yHi - yLo < 1) { const mid = (yHi + yLo) / 2; yLo = mid - 1; yHi = mid + 1; }
+  // padding
+  const pad = (yHi - yLo) * 0.12;
+  viewYMin = yLo - pad;
+  viewYMax = yHi + pad;
+}
+
+// ---- Drawing ----
+function draw() {
+  if (animId) { cancelAnimationFrame(animId); animId = null; }
+  setupCanvas();
+
+  const funcKey = selFunc.value;
+  const n = parseInt(sliderN.value);
+  const a = parseFloat(sliderA.value);
+  const showError = chkError.checked;
+  const showGrid = chkGrid.checked;
+  const fn = FUNCTIONS[funcKey];
+
+  // Set x range
+  const [xr0, xr1] = fn.xRange();
+  viewXMin = xr0;
+  viewXMax = xr1;
+
+  // Compute coefficients
+  const coeffs = taylorCoeffs(funcKey, a, n);
+
+  // Compute y range
+  computeYRange(funcKey, a, n, coeffs);
+
+  // Clear
+  ctx.clearRect(0, 0, cw, ch);
+  ctx.fillStyle = '#fafbfc';
+  ctx.fillRect(0, 0, cw, ch);
+
+  // Grid
+  if (showGrid) drawGrid();
+
+  // Axes
+  drawAxes();
+
+  // Convergence boundary markers for finite convergence
+  if (fn.convergenceType === 'finite') drawConvergenceBoundary(funcKey, a);
+
+  // Draw original function
+  drawCurve(x => fn.f(x), 'var(--c-fn)', 2.2, false);
+
+  // Draw Taylor approximation
+  drawCurve(x => evalTaylor(coeffs, a, x, n), 'var(--c-taylor)', 2, true);
+
+  // Draw error curve
+  if (showError) {
+    drawCurve(x => {
+      const yf = fn.f(x);
+      const yt = evalTaylor(coeffs, a, x, n);
+      if (!isFinite(yf) || !isFinite(yt)) return NaN;
+      return Math.abs(yf - yt);
+    }, 'var(--c-error)', 1.5, false);
+  }
+
+  // Draw expansion center marker
+  drawCenterMarker(a);
+
+  // Update formula panel
+  updateFormulaPanel(funcKey, a, n, coeffs);
+
+  // Update legend
+  legendError.style.display = showError ? 'flex' : 'none';
+}
+
+function drawGrid() {
+  ctx.save();
+  ctx.strokeStyle = '#e8ecf0';
+  ctx.lineWidth = 0.5;
+  const xStep = niceStep(viewXMax - viewXMin, 10);
+  const yStep = niceStep(viewYMax - viewYMin, 8);
+  const xStart = Math.ceil(viewXMin / xStep) * xStep;
+  const yStart = Math.ceil(viewYMin / yStep) * yStep;
+  for (let x = xStart; x <= viewXMax; x += xStep) {
+    const [sx] = worldToScreen(x, 0);
+    ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, ch); ctx.stroke();
+  }
+  for (let y = yStart; y <= viewYMax; y += yStep) {
+    const [, sy] = worldToScreen(0, y);
+    ctx.beginPath(); ctx.moveTo(0, sy); ctx.lineTo(cw, sy); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawAxes() {
+  ctx.save();
+  ctx.strokeStyle = '#9ca3af';
+  ctx.lineWidth = 1;
+  ctx.fillStyle = '#6b7280';
+  ctx.font = '11px sans-serif';
+
+  // X axis
+  const [, y0s] = worldToScreen(0, 0);
+  if (y0s >= 0 && y0s <= ch) {
+    ctx.beginPath(); ctx.moveTo(0, y0s); ctx.lineTo(cw, y0s); ctx.stroke();
+  }
+  // Y axis
+  const [x0s] = worldToScreen(0, 0);
+  if (x0s >= 0 && x0s <= cw) {
+    ctx.beginPath(); ctx.moveTo(x0s, 0); ctx.lineTo(x0s, ch); ctx.stroke();
+  }
+
+  // Tick labels
+  const xStep = niceStep(viewXMax - viewXMin, 10);
+  const yStep = niceStep(viewYMax - viewYMin, 8);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  const xStart = Math.ceil(viewXMin / xStep) * xStep;
+  for (let x = xStart; x <= viewXMax; x += xStep) {
+    if (Math.abs(x) < xStep * 0.01) continue;
+    const [sx] = worldToScreen(x, 0);
+    const ty = Math.min(Math.max(y0s + 4, 2), ch - 14);
+    ctx.fillText(fmtTick(x), sx, ty);
+  }
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  const yStart2 = Math.ceil(viewYMin / yStep) * yStep;
+  for (let y = yStart2; y <= viewYMax; y += yStep) {
+    if (Math.abs(y) < yStep * 0.01) continue;
+    const [, sy] = worldToScreen(0, y);
+    const tx = Math.min(Math.max(x0s - 4, 30), cw - 4);
+    ctx.fillText(fmtTick(y), tx, sy);
+  }
+  ctx.restore();
+}
+
+function drawConvergenceBoundary(funcKey, a) {
+  ctx.save();
+  ctx.setLineDash([4, 4]);
+  ctx.strokeStyle = '#f59e0b';
+  ctx.lineWidth = 1.5;
+  ctx.globalAlpha = 0.6;
+  // For ln(1+x) centered at a: convergence |x-a| < 1+a (left) and |x-a| <= 1 (right when a=0)
+  // Simpler: show radius of convergence = distance to nearest singularity
+  let leftBound, rightBound;
+  if (funcKey === 'ln1px') {
+    leftBound = -1; rightBound = Infinity; // domain: x > -1
+  } else if (funcKey === 'inv1mx') {
+    leftBound = -Infinity; rightBound = 1; // singularity at x=1
+  }
+  if (leftBound !== undefined && isFinite(leftBound) && leftBound > viewXMin && leftBound < viewXMax) {
+    const [sx] = worldToScreen(leftBound, 0);
+    ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, ch); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#f59e0b';
+    ctx.font = '10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('x=' + leftBound, sx, 14);
+  }
+  if (rightBound !== undefined && isFinite(rightBound) && rightBound > viewXMin && rightBound < viewXMax) {
+    const [sx] = worldToScreen(rightBound, 0);
+    ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, ch); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#f59e0b';
+    ctx.font = '10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('x=' + rightBound, sx, 14);
+  }
+  ctx.restore();
+}
+
+function drawCurve(evalFn, color, lineWidth, dashed) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = lineWidth;
+  if (dashed) ctx.setLineDash([7, 4]);
+  else ctx.setLineDash([]);
+  ctx.beginPath();
+  let started = false;
+  const steps = Math.max(400, Math.round(cw * 1.5));
+  for (let i = 0; i <= steps; i++) {
+    const x = viewXMin + (viewXMax - viewXMin) * i / steps;
+    const y = evalFn(x);
+    if (!isFinite(y) || Math.abs(y) > 1e8) { started = false; continue; }
+    const [sx, sy] = worldToScreen(x, y);
+    if (sy < -200 || sy > ch + 200) { started = false; continue; }
+    if (!started) { ctx.moveTo(sx, sy); started = true; }
+    else ctx.lineTo(sx, sy);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawCenterMarker(a) {
+  ctx.save();
+  const [sx, sy] = worldToScreen(a, 0);
+  // vertical dashed line
+  ctx.setLineDash([3, 3]);
+  ctx.strokeStyle = '#7c3aed';
+  ctx.lineWidth = 1;
+  ctx.globalAlpha = 0.5;
+  ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, ch); ctx.stroke();
+  // dot
+  ctx.setLineDash([]);
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = '#7c3aed';
+  ctx.beginPath(); ctx.arc(sx, sy, 5, 0, 2 * Math.PI); ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(sx, sy, 2, 0, 2 * Math.PI); ctx.fill();
+  // label
+  ctx.fillStyle = '#7c3aed';
+  ctx.font = 'bold 10px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('x₀=' + fmtTick(a), sx, sy + 14);
+  ctx.restore();
+}
+
+// ---- Nice step for ticks ----
+function niceStep(range, targetTicks) {
+  const rough = range / targetTicks;
+  const mag = Math.pow(10, Math.floor(Math.log10(rough)));
+  const norm = rough / mag;
+  if (norm <= 1.5) return mag;
+  if (norm <= 3.5) return 2 * mag;
+  if (norm <= 7.5) return 5 * mag;
+  return 10 * mag;
+}
+function fmtTick(v) {
+  if (Math.abs(v) < 1e-10) return '0';
+  if (Math.abs(v) >= 100 || Math.abs(v) < 0.01) return v.toExponential(1);
+  return parseFloat(v.toPrecision(4)).toString();
+}
+
+// ---- Formula Panel ----
+function updateFormulaPanel(funcKey, a, n, coeffs) {
+  const fn = FUNCTIONS[funcKey];
+  let html = '';
+
+  // Title
+  html += `<div class="formula-title">泰勒多项式 T<sub>${n}</sub>(x) — ${fn.name} 在 x₀ = ${fmtTick(a)} 处展开</div>`;
+
+  // Formula: T_n(x) = c_0 + c_1(x-a) + c_2(x-a)^2 + ...
+  html += '<div class="formula-line" style="margin-bottom:.3rem">';
+  html += `T<sub>${n}</sub>(x) = `;
+  const terms = [];
+  const maxShow = Math.min(n, 8); // show up to 8 terms
+  for (let k = 0; k <= maxShow; k++) {
+    if (k >= coeffs.length || isNaN(coeffs[k])) break;
+    const c = coeffs[k];
+    if (Math.abs(c) < 1e-12) continue;
+    let term = '';
+    // coefficient
+    const cStr = fmtCoeff(c);
+    if (k === 0) {
+      term = cStr;
+    } else {
+      const sign = c >= 0 ? ' + ' : ' − ';
+      const absC = Math.abs(c);
+      const absCStr = fmtCoeff(absC);
+      if (k === 1) {
+        term = sign + (Math.abs(absC - 1) < 1e-10 ? '' : absCStr) + '(x' + fmtOffset(a) + ')';
+      } else {
+        term = sign + (Math.abs(absC - 1) < 1e-10 ? '' : absCStr) + '(x' + fmtOffset(a) + ')' + sup(k);
+      }
+    }
+    terms.push(term);
+  }
+  html += terms.join('');
+  if (n > maxShow) html += ' + ⋯';
+  html += '</div>';
+
+  // General formula
+  html += '<div class="formula-line" style="color:var(--c-muted);font-size:.78rem">';
+  html += '一般形式：f(x) = Σ<sub>k=0</sub><sup>∞</sup> f<sup>(k)</sup>(a)/k! · (x−a)<sup>k</sup>';
+  html += '</div>';
+
+  // Convergence info
+  html += `<div class="convergence-info">收敛域：${fn.convergence}`;
+  if (fn.convergenceType === 'finite') {
+    html += ' ⚠ 注意收敛边界外的发散行为';
+  }
+  html += '</div>';
+
+  // Remainder estimate (Lagrange)
+  html += '<div class="remainder-info">';
+  html += `<strong>拉格朗日余项</strong>：R<sub>${n}</sub>(x) = f<sup>(${n + 1})</sup>(ξ)/(${n + 1})! · (x−a)<sup>${n + 1}</sup>，ξ 介于 a 与 x 之间`;
+  // Practical bound: max |f^(n+1)| on [a, x] / (n+1)! * |x-a|^(n+1)
+  // We estimate at a few sample points
+  const sampleX = [a - 1, a + 1, a - 0.5, a + 0.5];
+  let maxErr = 0;
+  for (const sx of sampleX) {
+    const yf = fn.f(sx);
+    const yt = evalTaylor(coeffs, a, sx, n);
+    if (isFinite(yf) && isFinite(yt)) maxErr = Math.max(maxErr, Math.abs(yf - yt));
+  }
+  if (maxErr > 0) {
+    html += `<br>在 x₀±1 处的近似误差上界：≈ ${maxErr.toExponential(2)}`;
+  }
+  html += '</div>';
+
+  // Teaching mode step-specific info
+  if (currentMode === 'teach') {
+    html += getStepInfo(currentStep, funcKey, a, n);
+  }
+
+  formulaPanel.innerHTML = html;
+}
+
+function fmtCoeff(c) {
+  if (Math.abs(c) < 1e-12) return '0';
+  if (Math.abs(c - 1) < 1e-10) return '1';
+  if (Math.abs(c + 1) < 1e-10) return '−1';
+  if (Math.abs(c) >= 100 || (Math.abs(c) < 0.01 && Math.abs(c) > 0)) return c.toExponential(2);
+  return parseFloat(c.toPrecision(5)).toString();
+}
+function fmtOffset(a) {
+  if (Math.abs(a) < 1e-10) return '';
+  return (a > 0 ? '−' + fmtTick(a) : '+' + fmtTick(-a));
+}
+function sup(n) {
+  const sups = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+  return String(n).split('').map(d => sups[parseInt(d)]).join('');
+}
+
+function getStepInfo(step, funcKey, a, n) {
+  let html = '<div style="margin-top:.5rem;padding:.4rem .6rem;background:#eff6ff;border:1px solid #bfdbfe;border-radius:4px;font-size:.78rem">';
+  switch (step) {
+    case 1:
+      html += '<strong>💡 第1步：线性逼近</strong><br>';
+      html += '一阶泰勒多项式就是函数在 x₀ 处的切线：<br>';
+      html += `T₁(x) = f(${fmtTick(a)}) + f′(${fmtTick(a)})·(x−${fmtTick(a)})<br>`;
+      html += '观察：切线仅在展开点附近有较好的近似，远离展开点时误差迅速增大。';
+      break;
+    case 2:
+      html += '<strong>💡 第2步：二次逼近</strong><br>';
+      html += '加入二阶项后，泰勒多项式不仅匹配函数值和一阶导数，还匹配二阶导数（曲率）：<br>';
+      html += `T₂(x) = T₁(x) + f″(${fmtTick(a)})/2 · (x−${fmtTick(a)})²<br>`;
+      html += '观察：二次逼近的拟合范围比线性逼近更广，尤其在拐点附近改善明显。';
+      break;
+    case 3:
+      html += '<strong>💡 第3步：高阶逼近</strong><br>';
+      html += `当前阶数 n = ${n}。拖动滑块逐步增大阶数，观察：<br>`;
+      html += '• 逼近曲线逐渐贴合原函数<br>';
+      html += '• 有效的逼近范围（"拟合窗口"）随阶数增大而扩大<br>';
+      html += '• 对于收敛域有限的函数，高阶项在收敛域外反而可能发散';
+      break;
+    case 4:
+      html += '<strong>💡 第4步：不同展开中心</strong><br>';
+      html += '拖动 x₀ 滑块改变展开中心，观察：<br>';
+      html += '• 泰勒多项式始终在 x₀ 处与原函数"相切"<br>';
+      html += '• 不同的展开中心给出不同的局部逼近<br>';
+      html += '• 对于收敛域有限的函数，展开中心影响收敛范围';
+      break;
+    case 5:
+      html += '<strong>💡 第5步：收敛半径</strong><br>';
+      const fn = FUNCTIONS[funcKey];
+      if (fn.convergenceType === 'all') {
+        html += `${fn.name} 的泰勒级数收敛域为 (−∞, +∞)，即在整个实数域上收敛。<br>`;
+        html += '增大阶数 n，可以看到逼近在整个可见范围内都逐渐改善。';
+      } else {
+        html += `${fn.name} 的泰勒级数收敛域为 ${fn.convergence}。<br>`;
+        html += '在收敛域边界附近，增大阶数 n 可以看到逼近逐渐改善；<br>';
+        html += '但在收敛域外，高阶项反而使逼近发散——这是幂级数的基本性质。';
+      }
+      break;
+  }
+  html += '</div>';
+  return html;
+}
+
+// ---- Mode switching ----
+function switchMode(mode) {
+  currentMode = mode;
+  document.getElementById('btnTeach').classList.toggle('active', mode === 'teach');
+  document.getElementById('btnExplore').classList.toggle('active', mode === 'explore');
+  teachSteps.style.display = mode === 'teach' ? 'block' : 'none';
+  if (mode === 'explore') {
+    // enable all controls
+    sliderN.disabled = false;
+    sliderA.disabled = false;
+    selFunc.disabled = false;
+  }
+  draw();
+}
+
+// ---- Teaching steps ----
+function goStep(step) {
+  currentStep = step;
+  document.querySelectorAll('.teach-step').forEach(el => {
+    el.classList.toggle('active', parseInt(el.dataset.step) === step);
+  });
+
+  const funcKey = selFunc.value;
+  switch (step) {
+    case 1: // Linear: set n=1, a=0
+      sliderN.value = 1; sliderA.value = 0;
+      selFunc.value = 'exp';
+      break;
+    case 2: // Quadratic: set n=2
+      sliderN.value = 2; sliderA.value = 0;
+      selFunc.value = 'exp';
+      break;
+    case 3: // Higher order: n=5
+      sliderN.value = 5; sliderA.value = 0;
+      selFunc.value = 'exp';
+      break;
+    case 4: // Different center: n=4, a=1
+      sliderN.value = 4; sliderA.value = 1;
+      selFunc.value = 'sin';
+      break;
+    case 5: // Convergence radius: ln(1+x) or 1/(1-x)
+      sliderN.value = 10; sliderA.value = 0;
+      selFunc.value = 'ln1px';
+      break;
+  }
+  onParamChange();
+  showToast(getStepToast(step));
+}
+
+function getStepToast(step) {
+  const msgs = [
+    '第1步：观察切线（一阶泰勒多项式）如何近似原函数',
+    '第2步：加入二阶项，观察曲率匹配带来的改善',
+    '第3步：拖动阶数滑块，体验高阶逼近的逐步改进',
+    '第4步：改变展开中心 x₀，理解局部逼近的含义',
+    '第5步：观察收敛域边界处的逼近行为'
+  ];
+  return msgs[step - 1];
+}
+
+// ---- Parameter change handler ----
+function onParamChange() {
+  valN.textContent = sliderN.value;
+  valA.textContent = parseFloat(sliderA.value).toFixed(1);
+  draw();
+}
+
+// ---- Mouse tracking ----
+canvas.addEventListener('mousemove', e => {
+  const rect = canvas.getBoundingClientRect();
+  const sx = e.clientX - rect.left;
+  const sy = e.clientY - rect.top;
+  const [wx, wy] = screenToWorld(sx, sy);
+  coordsDisplay.textContent = `x: ${wx.toFixed(3)}, y: ${wy.toFixed(3)}`;
+});
+canvas.addEventListener('mouseleave', () => {
+  coordsDisplay.textContent = 'x: —, y: —';
+});
+
+// ---- Toast ----
+let toastTimer = null;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+// ---- Resize ----
+let resizeTimer = null;
+window.addEventListener('resize', () => {
+  if (resizeTimer) clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(draw, 100);
+});
+
+// ---- LayoutFix self-check script ----
+function layoutFix() {
+  const issues = [];
+  // Check canvas size
+  const wrapper = document.getElementById('canvasWrapper');
+  const rect = wrapper.getBoundingClientRect();
+  if (rect.width < 200) issues.push('Canvas wrapper too narrow: ' + rect.width);
+  // Check controls scroll
+  const cp = document.getElementById('controlsPanel');
+  if (cp.scrollHeight > cp.clientHeight + 50) {
+    // OK — scrollable by design
+  }
+  // Check grid layout
+  const grid = document.querySelector('.main-grid');
+  const cs = getComputedStyle(grid);
+  if (cs.gridTemplateColumns === 'none') issues.push('Grid columns not applied');
+  // Check mode buttons
+  if (!document.getElementById('btnTeach').classList.contains('active') && !document.getElementById('btnExplore').classList.contains('active')) {
+    issues.push('No mode button active');
+  }
+  if (issues.length > 0) {
+    console.warn('[LayoutFix] Issues found:', issues);
+  } else {
+    console.log('[LayoutFix] All checks passed ✓');
+  }
+  return issues;
+}
+
+// ---- Init ----
+function init() {
+  setupCanvas();
+  onParamChange();
+  // Run LayoutFix after a short delay
+  setTimeout(() => {
+    const issues = layoutFix();
+    if (issues.length > 0) showToast('布局自检发现 ' + issues.length + ' 个问题，请查看控制台');
+  }, 500);
+}
+
+// Wait for fonts & layout
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', init);
+} else {
+  init();
+}
+</script>
+</body>
+</html>

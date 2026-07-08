@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>哈迪-温伯格遗传平衡 — 交互式教学工具</title>
+<style>
+/* ===== Reset & Base ===== */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --c-bg:#f5f7fa;--c-surface:#fff;--c-primary:#2e7d32;--c-primary-light:#4caf50;
+  --c-accent:#1565c0;--c-accent-light:#42a5f5;--c-warn:#e65100;--c-warn-light:#ff9800;
+  --c-text:#212121;--c-text2:#546e7a;--c-border:#cfd8dc;--c-bar-aa:#2e7d32;
+  --c-bar-aa-het:#66bb6a;--c-bar-aa-hom:#ef5350;--c-line-p:#1565c0;--c-line-q:#e65100;
+  --radius:8px;--shadow:0 2px 8px rgba(0,0,0,.08);--panel-pad:20px;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans SC",sans-serif;
+}
+html{font-size:16px;scroll-behavior:smooth}
+body{font-family:var(--font);background:var(--c-bg);color:var(--c-text);line-height:1.6;min-height:100vh}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+/* ===== Layout ===== */
+.app-header{background:linear-gradient(135deg,var(--c-primary),var(--c-accent));color:#fff;padding:18px 24px;text-align:center;position:relative}
+.app-header h1{font-size:1.5rem;font-weight:700;letter-spacing:.5px}
+.app-header .subtitle{font-size:.85rem;opacity:.85;margin-top:4px}
+.mode-tabs{display:flex;justify-content:center;gap:10px;margin-top:12px}
+.mode-tabs button{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);color:#fff;padding:7px 22px;border-radius:20px;cursor:pointer;font-size:.88rem;transition:all .2s}
+.mode-tabs button:hover{background:rgba(255,255,255,.3)}
+.mode-tabs button.active{background:#fff;color:var(--c-primary);font-weight:600;border-color:#fff}
+
+.main-grid{
+  display:grid;grid-template-columns:minmax(280px,320px) 1fr;gap:16px;
+  max-width:1280px;margin:16px auto;padding:0 16px;
+}
+@media(max-width:900px){.main-grid{grid-template-columns:1fr;}}
+@media(max-width:600px){.main-grid{padding:0 8px;gap:10px;}}
+
+/* ===== Panel ===== */
+.panel{background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--radius);box-shadow:var(--shadow);padding:var(--panel-pad);overflow:hidden}
+.panel-title{font-size:1.05rem;font-weight:600;color:var(--c-primary);margin-bottom:12px;padding-bottom:8px;border-bottom:2px solid var(--c-primary-light);display:flex;align-items:center;gap:6px}
+.panel-title .icon{font-size:1.15rem}
+
+/* ===== Controls ===== */
+.ctrl-panel{max-height:70vh;overflow-y:auto}
+.ctrl-group{margin-bottom:14px}
+.ctrl-group label{display:block;font-size:.85rem;font-weight:500;color:var(--c-text2);margin-bottom:4px}
+.ctrl-row{display:flex;align-items:center;gap:8px}
+.ctrl-row input[type=range]{flex:1;accent-color:var(--c-primary);height:6px}
+.ctrl-row .val{min-width:52px;text-align:center;font-weight:600;font-size:.9rem;color:var(--c-accent);background:#e3f2fd;border-radius:4px;padding:2px 6px}
+.ctrl-row input[type=number]{width:68px;padding:3px 6px;border:1px solid var(--c-border);border-radius:4px;font-size:.88rem;text-align:center}
+.btn-sim{width:100%;padding:10px;background:var(--c-primary);color:#fff;border:none;border-radius:var(--radius);font-size:.95rem;font-weight:600;cursor:pointer;transition:background .2s;margin-top:8px}
+.btn-sim:hover{background:var(--c-primary-light)}
+.btn-sim:disabled{opacity:.5;cursor:not-allowed}
+.btn-reset{width:100%;padding:8px;background:transparent;color:var(--c-text2);border:1px solid var(--c-border);border-radius:var(--radius);font-size:.85rem;cursor:pointer;margin-top:6px;transition:all .2s}
+.btn-reset:hover{border-color:var(--c-warn);color:var(--c-warn)}
+
+/* ===== Teaching Steps ===== */
+.teach-steps{margin-top:16px}
+.step-item{border:1px solid var(--c-border);border-radius:var(--radius);margin-bottom:8px;overflow:hidden;transition:all .2s}
+.step-item.active{border-color:var(--c-primary);box-shadow:0 0 0 2px rgba(46,125,50,.15)}
+.step-header{display:flex;align-items:center;gap:8px;padding:10px 14px;cursor:pointer;background:#f5f5f5;transition:background .2s;user-select:none}
+.step-item.active .step-header{background:#e8f5e9}
+.step-num{width:24px;height:24px;border-radius:50%;background:var(--c-border);color:var(--c-text2);display:flex;align-items:center;justify-content:center;font-size:.78rem;font-weight:700;flex-shrink:0}
+.step-item.active .step-num{background:var(--c-primary);color:#fff}
+.step-item.completed .step-num{background:var(--c-primary-light);color:#fff}
+.step-label{font-size:.88rem;font-weight:500}
+.step-body{padding:0 14px;max-height:0;overflow:hidden;transition:max-height .35s ease,padding .35s ease}
+.step-item.active .step-body{max-height:600px;padding:10px 14px}
+.step-body p{font-size:.84rem;color:var(--c-text2);line-height:1.7;margin-bottom:6px}
+.step-body .formula{background:#f1f8e9;padding:6px 10px;border-radius:4px;font-family:Consolas,monospace;font-size:.88rem;color:var(--c-primary);margin:6px 0}
+.step-nav{display:flex;gap:8px;margin-top:10px}
+.step-nav button{flex:1;padding:7px;border:1px solid var(--c-primary);border-radius:var(--radius);font-size:.82rem;cursor:pointer;transition:all .2s;background:transparent;color:var(--c-primary)}
+.step-nav button:hover{background:var(--c-primary);color:#fff}
+.step-nav button:disabled{opacity:.35;cursor:not-allowed}
+
+/* ===== Canvas ===== */
+.chart-area{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:700px){.chart-area{grid-template-columns:1fr}}
+.chart-box{background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--radius);padding:12px;box-shadow:var(--shadow)}
+.chart-box h3{font-size:.9rem;font-weight:600;color:var(--c-text2);margin-bottom:8px;text-align:center}
+.chart-box canvas{display:block;width:100%;max-width:100%;height:auto;border-radius:4px}
+
+/* ===== Explanation ===== */
+.explain-panel{margin-top:12px}
+.explain-panel .content{font-size:.86rem;color:var(--c-text2);line-height:1.75}
+.explain-panel .content strong{color:var(--c-text)}
+.explain-panel .content .highlight{color:var(--c-primary);font-weight:600}
+.explain-panel .content .warn{color:var(--c-warn);font-weight:600}
+
+/* ===== References ===== */
+.ref-panel{margin-top:12px}
+.ref-panel ol{padding-left:20px;font-size:.82rem;color:var(--c-text2);line-height:1.8}
+.ref-panel li{margin-bottom:4px}
+
+/* ===== Stats Bar ===== */
+.stats-bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.stat-chip{background:#e3f2fd;padding:4px 10px;border-radius:16px;font-size:.8rem;color:var(--c-accent);white-space:nowrap}
+.stat-chip.warn{background:#fff3e0;color:var(--c-warn)}
+.stat-chip.ok{background:#e8f5e9;color:var(--c-primary)}
+
+/* ===== LayoutFix ===== */
+.layoutfix-status{position:fixed;bottom:8px;right:8px;font-size:.7rem;padding:3px 8px;border-radius:10px;z-index:999;opacity:.7;pointer-events:none}
+.layoutfix-status.ok{background:#e8f5e9;color:var(--c-primary)}
+.layoutfix-status.err{background:#ffebee;color:#c62828}
+
+/* ===== Scrollbar ===== */
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-thumb{background:#bdbdbd;border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:#9e9e9e}
+
+/* ===== Animation ===== */
+@media(prefers-reduced-motion:reduce){
+  .step-body{transition:none!important}
+  .step-header{transition:none!important}
+  .mode-tabs button{transition:none!important}
+}
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <h1>🧬 哈迪-温伯格遗传平衡</h1>
+  <div class="subtitle">Hardy-Weinberg Equilibrium — 交互式教学工具</div>
+  <div class="mode-tabs">
+    <button id="tabTeach" class="active" aria-label="切换到教学模式">📖 教学模式</button>
+    <button id="tabExplore" aria-label="切换到探索模式">🔬 探索模式</button>
+  </div>
+</header>
+
+<div class="main-grid">
+  <!-- Left: Controls -->
+  <aside class="panel ctrl-panel" id="ctrlPanel">
+    <div class="panel-title"><span class="icon">⚙️</span> 参数控制</div>
+
+    <div class="ctrl-group">
+      <label for="sliderP">等位基因频率 p (A)</label>
+      <div class="ctrl-row">
+        <input type="range" id="sliderP" min="0.01" max="0.99" step="0.01" value="0.50" aria-label="等位基因频率p">
+        <span class="val" id="valP">0.50</span>
+      </div>
+    </div>
+
+    <div class="ctrl-group">
+      <label for="sliderN">种群大小 N</label>
+      <div class="ctrl-row">
+        <input type="range" id="sliderN" min="10" max="1000" step="10" value="100" aria-label="种群大小N">
+        <span class="val" id="valN">100</span>
+      </div>
+    </div>
+
+    <div class="ctrl-group">
+      <label for="sliderG">世代数</label>
+      <div class="ctrl-row">
+        <input type="range" id="sliderG" min="1" max="200" step="1" value="50" aria-label="世代数">
+        <span class="val" id="valG">50</span>
+      </div>
+    </div>
+
+    <div class="ctrl-group">
+      <label for="sliderS">选择系数 s（对aa不利）</label>
+      <div class="ctrl-row">
+        <input type="range" id="sliderS" min="0" max="0.50" step="0.01" value="0.00" aria-label="选择系数s">
+        <span class="val" id="valS">0.00</span>
+      </div>
+    </div>
+
+    <button class="btn-sim" id="btnSim" aria-label="开始模拟">▶ 开始模拟</button>
+    <button class="btn-reset" id="btnReset" aria-label="重置参数">↺ 重置参数</button>
+
+    <!-- Teaching Steps (only in teach mode) -->
+    <div class="teach-steps" id="teachSteps">
+      <div class="panel-title" style="margin-top:16px"><span class="icon">📚</span> 教学步骤</div>
+
+      <div class="step-item active" data-step="1">
+        <div class="step-header"><span class="step-num">1</span><span class="step-label">等位基因与基因型</span></div>
+        <div class="step-body">
+          <p>在一个二倍体种群中，某基因座有两个等位基因：<strong>A</strong> 和 <strong>a</strong>。</p>
+          <p>等位基因频率：<strong>p</strong> = A 的频率，<strong>q</strong> = a 的频率，且 p + q = 1。</p>
+          <p>三种基因型：<strong>AA</strong>（纯合）、<strong>Aa</strong>（杂合）、<strong>aa</strong>（纯合）。</p>
+          <div class="formula">p² + 2pq + q² = 1</div>
+          <p>其中 p² = P(AA)，2pq = P(Aa)，q² = P(aa)。</p>
+          <div class="step-nav">
+            <button disabled>⬅ 上一步</button>
+            <button onclick="goStep(2)">下一步 ➡</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="step-item" data-step="2">
+        <div class="step-header"><span class="step-num">2</span><span class="step-label">平衡状态</span></div>
+        <div class="step-body">
+          <p>当种群满足五大假设条件时，经过<strong>一代随机交配</strong>即可达到哈迪-温伯格平衡。</p>
+          <p>平衡时基因型频率完全由等位基因频率决定：</p>
+          <div class="formula">f(AA) = p², f(Aa) = 2pq, f(aa) = q²</div>
+          <p>此后若无进化力作用，等位基因频率和基因型频率<strong>世代不变</strong>。</p>
+          <p>试试将 s=0、N 调大，观察折线图是否水平！</p>
+          <div class="step-nav">
+            <button onclick="goStep(1)">⬅ 上一步</button>
+            <button onclick="goStep(3)">下一步 ➡</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="step-item" data-step="3">
+        <div class="step-header"><span class="step-num">3</span><span class="step-label">遗传漂变</span></div>
+        <div class="step-body">
+          <p>有限种群中，等位基因频率因<strong>随机抽样</strong>而波动——这就是<strong>遗传漂变</strong>。</p>
+          <p>漂变强度与种群大小 N 成反比：N 越小，波动越剧烈。</p>
+          <div class="formula">σ²(p) ≈ pq / (2N)</div>
+          <p>极端情况下，等位基因可能被<strong>固定</strong>(p=1)或<strong>丢失</strong>(p=0)。</p>
+          <p>将 s=0，分别设 N=10 和 N=1000，对比折线图波动幅度！</p>
+          <div class="step-nav">
+            <button onclick="goStep(2)">⬅ 上一步</button>
+            <button onclick="goStep(4)">下一步 ➡</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="step-item" data-step="4">
+        <div class="step-header"><span class="step-num">4</span><span class="step-label">选择压力</span></div>
+        <div class="step-body">
+          <p>自然选择改变等位基因频率。本工具模拟对 <strong>aa</strong> 不利的选择：</p>
+          <div class="formula">w(AA)=1, w(Aa)=1−s/2, w(aa)=1−s</div>
+          <p>选择后等位基因频率更新：</p>
+          <div class="formula">p' = (p²·w_AA + p·q·w_Aa) / w̄</div>
+          <p>其中 w̄ = p²·w_AA + 2pq·w_Aa + q²·w_aa 为平均适应度。</p>
+          <p>设 s=0.1，观察 a 的频率是否逐代下降！</p>
+          <div class="step-nav">
+            <button onclick="goStep(3)">⬅ 上一步</button>
+            <button onclick="goStep(5)">下一步 ➡</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="step-item" data-step="5">
+        <div class="step-header"><span class="step-num">5</span><span class="step-label">偏离平衡的条件</span></div>
+        <div class="step-body">
+          <p>哈迪-温伯格平衡依赖<strong>五大假设</strong>：</p>
+          <p>① <strong>无限种群</strong> — 有限种群存在遗传漂变</p>
+          <p>② <strong>无自然选择</strong> — 选择改变等位基因频率</p>
+          <p>③ <strong>无突变</strong> — 突变引入新等位基因</p>
+          <p>④ <strong>无迁移</strong> — 迁入/迁出改变基因库</p>
+          <p>⑤ <strong>随机交配</strong> — 非随机交配改变基因型频率</p>
+          <p>任一条件被违反，种群将偏离平衡——这正是<strong>进化的动力</strong>！</p>
+          <div class="step-nav">
+            <button onclick="goStep(4)">⬅ 上一步</button>
+            <button disabled>下一步 ➡</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Right: Charts + Explanation -->
+  <main>
+    <section class="chart-area">
+      <div class="chart-box">
+        <h3>基因型频率分布</h3>
+        <canvas id="cvBar" width="480" height="320" aria-label="基因型频率柱状图"></canvas>
+      </div>
+      <div class="chart-box">
+        <h3>等位基因频率随世代变化</h3>
+        <canvas id="cvLine" width="480" height="320" aria-label="等位基因频率折线图"></canvas>
+      </div>
+    </section>
+
+    <div class="stats-bar" id="statsBar"></div>
+
+    <div class="panel explain-panel" id="explainPanel">
+      <div class="panel-title"><span class="icon">💡</span> 动态说明</div>
+      <div class="content" id="explainContent">
+        调整左侧参数并点击"开始模拟"，观察哈迪-温伯格平衡的变化。
+      </div>
+    </div>
+
+    <div class="panel ref-panel">
+      <div class="panel-title"><span class="icon">📖</span> 参考文献</div>
+      <ol>
+        <li>Hardy G H. Mendelian proportions in mixed populations. <em>Science</em>, 1908, 28(706): 49–50.</li>
+        <li>Weinberg W. Über den Nachweis der Vererbung beim Menschen. <em>Jahreshefte des Vereins für vaterländische Naturkunde in Württemberg</em>, 1908, 64: 368–382.</li>
+        <li>Hartl D L, Clark A G. <em>Principles of Population Genetics</em>. 4th ed. Sinauer Associates, 2007.</li>
+        <li>盛祖杭. <em>群体遗传学</em>. 科学出版社, 2011.</li>
+        <li>Gillespie J H. <em>Population Genetics: A Concise Guide</em>. 2nd ed. Johns Hopkins University Press, 2004.</li>
+      </ol>
+    </div>
+  </main>
+</div>
+
+<div class="layoutfix-status" id="layoutfixStatus"></div>
+
+<script>
+/* ===== State ===== */
+const S = {
+  mode: 'teach', // 'teach' | 'explore'
+  p: 0.5, N: 100, gens: 50, s: 0,
+  currentStep: 1,
+  simData: null, // { pArr, qArr, finalP }
+  animId: null,
+  running: false
+};
+
+/* ===== DOM refs ===== */
+const $ = id => document.getElementById(id);
+const sliderP = $('sliderP'), sliderN = $('sliderN'), sliderG = $('sliderG'), sliderS = $('sliderS');
+const valP = $('valP'), valN = $('valN'), valG = $('valG'), valS = $('valS');
+const cvBar = $('cvBar'), cvLine = $('cvLine');
+const btnSim = $('btnSim'), btnReset = $('btnReset');
+const tabTeach = $('tabTeach'), tabExplore = $('tabExplore');
+const teachSteps = $('teachSteps');
+const statsBar = $('statsBar');
+const explainContent = $('explainContent');
+
+/* ===== Helpers ===== */
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+// Binomial sampling: count successes in n trials with prob p
+function binomialSample(n, p) {
+  let count = 0;
+  for (let i = 0; i < n; i++) {
+    if (Math.random() < p) count++;
+  }
+  return count;
+}
+
+// Setup canvas for HiDPI
+function setupCanvas(cv) {
+  const dpr = window.devicePixelRatio || 1;
+  const rect = cv.getBoundingClientRect();
+  const w = rect.width || cv.width;
+  const h = rect.height || cv.height;
+  cv.width = Math.round(w * dpr);
+  cv.height = Math.round(h * dpr);
+  cv.style.width = w + 'px';
+  cv.style.height = h + 'px';
+  const ctx = cv.getContext('2d');
+  ctx.scale(dpr, dpr);
+  return { ctx, w, h };
+}
+
+/* ===== Simulation ===== */
+function simulate(p0, N, gens, s) {
+  const pArr = [p0];
+  const qArr = [1 - p0];
+  let p = p0;
+
+  for (let g = 1; g <= gens; g++) {
+    const q = 1 - p;
+
+    // Selection (if s > 0)
+    if (s > 0) {
+      const wAA = 1;
+      const wAa = 1 - s / 2;
+      const waa = 1 - s;
+      const wBar = p * p * wAA + 2 * p * q * wAa + q * q * waa;
+      if (wBar > 1e-12) {
+        p = (p * p * wAA + p * q * wAa) / wBar;
+      }
+      p = clamp(p, 0.001, 0.999);
+    }
+
+    // Genetic drift: sample 2N alleles
+    const aCount = binomialSample(2 * N, p);
+    p = clamp(aCount / (2 * N), 0.001, 0.999);
+
+    pArr.push(p);
+    qArr.push(1 - p);
+  }
+
+  return { pArr, qArr, finalP: pArr[pArr.length - 1] };
+}
+
+/* ===== Drawing: Bar Chart ===== */
+function drawBarChart(p) {
+  const { ctx, w, h } = setupCanvas(cvBar);
+  const q = 1 - p;
+  const fAA = p * p, fAa = 2 * p * q, faa = q * q;
+
+  ctx.clearRect(0, 0, w, h);
+
+  const pad = { top: 30, right: 20, bottom: 50, left: 50 };
+  const cw = w - pad.left - pad.right;
+  const ch = h - pad.top - pad.bottom;
+
+  // Y axis
+  ctx.strokeStyle = '#90a4ae';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(pad.left, pad.top);
+  ctx.lineTo(pad.left, h - pad.bottom);
+  ctx.lineTo(w - pad.right, h - pad.bottom);
+  ctx.stroke();
+
+  // Y ticks
+  ctx.fillStyle = '#78909c';
+  ctx.font = '11px sans-serif';
+  ctx.textAlign = 'right';
+  for (let i = 0; i <= 5; i++) {
+    const yVal = i * 0.2;
+    const y = h - pad.bottom - ch * yVal;
+    ctx.fillText(yVal.toFixed(1), pad.left - 6, y + 4);
+    if (i > 0) {
+      ctx.strokeStyle = '#e0e0e0';
+      ctx.beginPath();
+      ctx.moveTo(pad.left + 1, y);
+      ctx.lineTo(w - pad.right, y);
+      ctx.stroke();
+    }
+  }
+
+  // Bars
+  const data = [
+    { label: 'AA', value: fAA, color: '#2e7d32' },
+    { label: 'Aa', value: fAa, color: '#66bb6a' },
+    { label: 'aa', value: faa, color: '#ef5350' }
+  ];
+  const barW = cw / data.length * 0.55;
+  const gap = cw / data.length;
+
+  data.forEach((d, i) => {
+    const x = pad.left + gap * i + (gap - barW) / 2;
+    const barH = ch * d.value;
+    const y = h - pad.bottom - barH;
+
+    // Bar
+    const grad = ctx.createLinearGradient(x, y, x, h - pad.bottom);
+    grad.addColorStop(0, d.color);
+    grad.addColorStop(1, d.color + '88');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    const r = 4;
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + barW - r, y);
+    ctx.quadraticCurveTo(x + barW, y, x + barW, y + r);
+    ctx.lineTo(x + barW, h - pad.bottom);
+    ctx.lineTo(x, h - pad.bottom);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.fill();
+
+    // Value label
+    ctx.fillStyle = '#37474f';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(d.value.toFixed(4), x + barW / 2, y - 6);
+
+    // X label
+    ctx.fillStyle = '#546e7a';
+    ctx.font = '13px sans-serif';
+    ctx.fillText(d.label, x + barW / 2, h - pad.bottom + 18);
+
+    // Formula
+    const formulas = ['p²', '2pq', 'q²'];
+    ctx.font = '11px sans-serif';
+    ctx.fillStyle = '#90a4ae';
+    ctx.fillText(formulas[i], x + barW / 2, h - pad.bottom + 34);
+  });
+
+  // Title
+  ctx.fillStyle = '#37474f';
+  ctx.font = 'bold 12px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('基因型频率 (p=' + p.toFixed(2) + ', q=' + q.toFixed(2) + ')', w / 2, 16);
+}
+
+/* ===== Drawing: Line Chart ===== */
+function drawLineChart(simData) {
+  const { ctx, w, h } = setupCanvas(cvLine);
+  ctx.clearRect(0, 0, w, h);
+
+  const pad = { top: 30, right: 20, bottom: 50, left: 50 };
+  const cw = w - pad.left - pad.right;
+  const ch = h - pad.top - pad.bottom;
+
+  const pArr = simData.pArr;
+  const qArr = simData.qArr;
+  const gens = pArr.length - 1;
+
+  // Axes
+  ctx.strokeStyle = '#90a4ae';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(pad.left, pad.top);
+  ctx.lineTo(pad.left, h - pad.bottom);
+  ctx.lineTo(w - pad.right, h - pad.bottom);
+  ctx.stroke();
+
+  // Y ticks
+  ctx.fillStyle = '#78909c';
+  ctx.font = '11px sans-serif';
+  ctx.textAlign = 'right';
+  for (let i = 0; i <= 5; i++) {
+    const yVal = i * 0.2;
+    const y = h - pad.bottom - ch * yVal;
+    ctx.fillText(yVal.toFixed(1), pad.left - 6, y + 4);
+    if (i > 0) {
+      ctx.strokeStyle = '#e0e0e0';
+      ctx.beginPath();
+      ctx.moveTo(pad.left + 1, y);
+      ctx.lineTo(w - pad.right, y);
+      ctx.stroke();
+    }
+  }
+
+  // X ticks
+  ctx.textAlign = 'center';
+  const xTicks = Math.min(gens, 10);
+  for (let i = 0; i <= xTicks; i++) {
+    const gVal = Math.round(gens * i / xTicks);
+    const x = pad.left + cw * i / xTicks;
+    ctx.fillText(gVal, x, h - pad.bottom + 18);
+  }
+  ctx.fillStyle = '#78909c';
+  ctx.font = '11px sans-serif';
+  ctx.fillText('世代', w / 2, h - pad.bottom + 38);
+
+  // Draw lines
+  function drawLine(arr, color) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 0; i < arr.length; i++) {
+      const x = pad.left + cw * i / gens;
+      const y = h - pad.bottom - ch * arr[i];
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+
+  drawLine(pArr, '#1565c0');
+  drawLine(qArr, '#e65100');
+
+  // Legend
+  const lx = w - pad.right - 80, ly = pad.top + 8;
+  ctx.font = '11px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#1565c0';
+  ctx.fillRect(lx, ly, 14, 3);
+  ctx.fillText('p (A)', lx + 18, ly + 5);
+  ctx.fillStyle = '#e65100';
+  ctx.fillRect(lx, ly + 16, 14, 3);
+  ctx.fillText('q (a)', lx + 18, ly + 21);
+
+  // Title
+  ctx.fillStyle = '#37474f';
+  ctx.font = 'bold 12px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('等位基因频率变化 (N=' + S.N + ', s=' + S.s.toFixed(2) + ')', w / 2, 16);
+}
+
+/* ===== Explanation ===== */
+function updateExplanation() {
+  const p = S.p, q = 1 - p;
+  const fAA = p * p, fAa = 2 * p * q, faa = q * q;
+  const heteroRatio = fAa > 0 ? (2 * fAa / (2 * fAA + 2 * fAa + 2 * faa)).toFixed(4) : '0';
+
+  let html = '';
+
+  html += `<p>当前等位基因频率：<strong class="highlight">p = ${p.toFixed(2)}</strong>，<strong class="highlight">q = ${q.toFixed(2)}</strong>（p + q = ${(p+q).toFixed(2)}）</p>`;
+  html += `<p>哈迪-温伯格平衡基因型频率：<strong>AA = ${fAA.toFixed(4)}</strong>，<strong>Aa = ${fAa.toFixed(4)}</strong>，<strong>aa = ${faa.toFixed(4)}</strong>（总和 = ${(fAA+fAa+faa).toFixed(4)}）</p>`;
+
+  if (S.s === 0 && S.N >= 500) {
+    html += `<p>当前无选择压力且种群较大，等位基因频率应基本不变——接近理想哈迪-温伯格平衡。</p>`;
+  } else if (S.s === 0 && S.N < 500) {
+    html += `<p class="warn">⚠ 种群有限（N=${S.N}），遗传漂变将导致等位基因频率随机波动。漂变标准差 ≈ ${Math.sqrt(p*q/(2*S.N)).toFixed(4)}。</p>`;
+  }
+
+  if (S.s > 0) {
+    html += `<p class="warn">⚠ 选择系数 s=${S.s.toFixed(2)} > 0，对 aa 不利。a 的频率将逐代下降，种群偏离哈迪-温伯格平衡。</p>`;
+    const wAA = 1, wAa = 1 - S.s/2, waa = 1 - S.s;
+    const wBar = fAA * wAA + fAa * wAa + faa * waa;
+    html += `<p>适应度：w(AA)=${wAA.toFixed(2)}, w(Aa)=${wAa.toFixed(2)}, w(aa)=${waa.toFixed(2)}，平均适应度 w̄=${wBar.toFixed(4)}</p>`;
+  }
+
+  if (S.simData) {
+    const fp = S.simData.finalP;
+    const fq = 1 - fp;
+    html += `<p>模拟结束：p = ${fp.toFixed(4)}，q = ${fq.toFixed(4)}。起始 p = ${S.p.toFixed(2)} → 终止 p = ${fp.toFixed(4)}，变化 Δp = ${(fp - S.p).toFixed(4)}。</p>`;
+  }
+
+  // Step-specific hints
+  if (S.mode === 'teach') {
+    const stepHints = {
+      1: '<p>💡 观察左侧柱状图：调整 p 滑块，看三种基因型频率如何随之变化。注意 p=0.5 时杂合子频率最大。</p>',
+      2: '<p>💡 点击"开始模拟"，设 s=0、N=500+，验证折线图是否几乎水平——这就是平衡状态！</p>',
+      3: '<p>💡 分别设 N=10 和 N=1000 运行模拟，对比折线波动幅度。小种群的漂变效应非常显著。</p>',
+      4: '<p>💡 设 s=0.1 或F，运行模拟，观察 q（红线）逐代下降——选择正在驱除不利等位基因。</p>',
+      5: '<p>💡 综合实验：同时设置小 N + 大 s，观察漂变与选择的交互作用。进化动力很少单独运作！</p>'
+    };
+    html += stepHints[S.currentStep] || '';
+  }
+
+  explainContent.innerHTML = html;
+}
+
+/* ===== Stats Bar ===== */
+function updateStats() {
+  const p = S.p, q = 1 - p;
+  let chips = [];
+  chips.push(`p=${p.toFixed(2)}`);
+  chips.push(`q=${q.toFixed(2)}`);
+  chips.push(`AA=${(p*p).toFixed(3)}`);
+  chips.push(`Aa=${(2*p*q).toFixed(3)}`);
+  chips.push(`aa=${(q*q).toFixed(3)}`);
+
+  if (S.s === 0 && S.N >= 500) {
+    chips.push({ text: '✓ 接近H-W平衡', cls: 'ok' });
+  } else if (S.s > 0) {
+    chips.push({ text: '⚠ 选择压力偏离平衡', cls: 'warn' });
+  } else if (S.N < 100) {
+    chips.push({ text: '⚠ 漂变显著', cls: 'warn' });
+  }
+
+  statsBar.innerHTML = chips.map(c => {
+    if (typeof c === 'string') return `<span class="stat-chip">${c}</span>`;
+    return `<span class="stat-chip ${c.cls}">${c.text}</span>`;
+  }).join('');
+}
+
+/* ===== Mode Switch ===== */
+function setMode(mode) {
+  S.mode = mode;
+  tabTeach.classList.toggle('active', mode === 'teach');
+  tabExplore.classList.toggle('active', mode === 'explore');
+  teachSteps.style.display = mode === 'teach' ? 'block' : 'none';
+}
+tabTeach.addEventListener('click', () => setMode('teach'));
+tabExplore.addEventListener('click', () => setMode('explore'));
+
+/* ===== Teaching Steps ===== */
+function goStep(n) {
+  const items = teachSteps.querySelectorAll('.step-item');
+  items.forEach((el, i) => {
+    const sn = i + 1;
+    el.classList.remove('active');
+    if (sn < n) el.classList.add('completed');
+    else el.classList.remove('completed');
+  });
+  const target = teachSteps.querySelector(`.step-item[data-step="${n}"]`);
+  if (target) {
+    target.classList.add('active');
+    target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  S.currentStep = n;
+
+  // Auto-set parameters for each step
+  if (S.mode === 'teach') {
+    switch (n) {
+      case 1: setParams(0.5, 100, 50, 0); break;
+      case 2: setParams(0.5, 500, 50, 0); break;
+      case 3: setParams(0.5, 20, 80, 0); break;
+      case 4: setParams(0.5, 200, 80, 0.15); break;
+      case 5: setParams(0.3, 50, 100, 0.08); break;
+    }
+    runSim();
+  }
+}
+
+function setParams(p, N, gens, s) {
+  S.p = p; S.N = N; S.gens = gens; S.s = s;
+  sliderP.value = p; valP.textContent = p.toFixed(2);
+  sliderN.value = N; valN.textContent = N;
+  sliderG.value = gens; valG.textContent = gens;
+  sliderS.value = s; valS.textContent = s.toFixed(2);
+}
+
+/* ===== Slider Events ===== */
+function syncSliders() {
+  S.p = parseFloat(sliderP.value);
+  S.N = parseInt(sliderN.value);
+  S.gens = parseInt(sliderG.value);
+  S.s = parseFloat(sliderS.value);
+  valP.textContent = S.p.toFixed(2);
+  valN.textContent = S.N;
+  valG.textContent = S.gens;
+  valS.textContent = S.s.toFixed(2);
+  drawBarChart(S.p);
+  updateStats();
+  updateExplanation();
+}
+[sliderP, sliderN, sliderG, sliderS].forEach(sl => sl.addEventListener('input', syncSliders));
+
+/* ===== Simulation Run ===== */
+function runSim() {
+  if (S.animId) { cancelAnimationFrame(S.animId); S.animId = null; }
+  S.running = true;
+  btnSim.textContent = '⏳ 模拟中...';
+  btnSim.disabled = true;
+
+  const p0 = S.p, N = S.N, gens = S.gens, s = S.s;
+  const simData = simulate(p0, N, gens, s);
+
+  // Animate drawing
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let drawnGens = 0;
+  const step = reducedMotion ? gens : Math.max(1, Math.ceil(gens / 60));
+
+  function animate() {
+    drawnGens = Math.min(drawnGens + step, gens);
+    const partial = {
+      pArr: simData.pArr.slice(0, drawnGens + 1),
+      qArr: simData.qArr.slice(0, drawnGens + 1),
+      finalP: simData.pArr[drawnGens]
+    };
+    drawLineChart(partial);
+    drawBarChart(partial.pArr[partial.pArr.length - 1]);
+
+    if (drawnGens < gens) {
+      S.animId = requestAnimationFrame(animate);
+    } else {
+      S.simData = simData;
+      S.running = false;
+      btnSim.textContent = '▶ 开始模拟';
+      btnSim.disabled = false;
+      updateExplanation();
+    }
+  }
+
+  drawBarChart(p0);
+  animate();
+}
+
+btnSim.addEventListener('click', runSim);
+
+/* ===== Reset ===== */
+btnReset.addEventListener('click', () => {
+  if (S.animId) { cancelAnimationFrame(S.animId); S.animId = null; }
+  S.running = false;
+  btnSim.textContent = '▶ 开始模拟';
+  btnSim.disabled = false;
+  setParams(0.5, 100, 50, 0);
+  S.simData = null;
+  drawBarChart(0.5);
+  // Clear line chart
+  const { ctx, w, h } = setupCanvas(cvLine);
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = '#90a4ae';
+  ctx.font = '13px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('点击"开始模拟"查看等位基因频率变化', w / 2, h / 2);
+  updateStats();
+  updateExplanation();
+});
+
+/* ===== Step header click ===== */
+teachSteps.querySelectorAll('.step-header').forEach(hdr => {
+  hdr.addEventListener('click', () => {
+    const step = parseInt(hdr.parentElement.dataset.step);
+    goStep(step);
+  });
+});
+
+/* ===== LayoutFix ===== */
+function layoutFix() {
+  const el = $('layoutfixStatus');
+  let ok = true;
+  // Check grid layout
+  const grid = document.querySelector('.main-grid');
+  if (!grid) { ok = false; }
+  else {
+    const cs = getComputedStyle(grid);
+    if (!cs.gridTemplateColumns || cs.gridTemplateColumns === 'none') ok = false;
+  }
+  // Check canvases
+  [cvBar, cvLine].forEach(cv => {
+    if (cv.width === 0 || cv.height === 0) ok = false;
+  });
+  // Check overflow on ctrl panel
+  const ctrl = $('ctrlPanel');
+  if (ctrl.scrollHeight > ctrl.clientHeight && getComputedStyle(ctrl).overflowY === 'visible') ok = false;
+
+  el.textContent = ok ? 'Layout ✓' : 'Layout ✗';
+  el.className = 'layoutfix-status ' + (ok ? 'ok' : 'err');
+}
+
+/* ===== Resize handler ===== */
+let resizeTimer;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    drawBarChart(S.simData ? S.simData.pArr[S.simData.pArr.length - 1] : S.p);
+    if (S.simData) drawLineChart(S.simData);
+    layoutFix();
+  }, 150);
+});
+
+/* ===== Init ===== */
+function init() {
+  setMode('teach');
+  drawBarChart(0.5);
+  // Placeholder for line chart
+  const { ctx, w, h } = setupCanvas(cvLine);
+  ctx.fillStyle = '#90a4ae';
+  ctx.font = '13px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('点击"开始模拟"查看等位基因频率变化', w / 2, h / 2);
+  updateStats();
+  updateExplanation();
+  setTimeout(layoutFix, 300);
+}
+
+init();
+</script>
+</body>
+</html>
