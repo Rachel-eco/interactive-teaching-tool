@@ -2,6 +2,8 @@
 
 Implementation patterns for frequently-encountered teaching scenarios. Each pattern includes a code skeleton and notes on numerical stability.
 
+> **Layout reminder**: Every pattern below must be wrapped in the standard CSS Grid layout from `layout-guide.md` — use `minmax()` columns, 900px breakpoint, `LayoutFix` script, and shared panel styles. Never use bare fixed-width columns like `1fr 280px`.
+
 ## Table of Contents
 
 1. [Differential Equation Solvers](#differential-equation-solvers)

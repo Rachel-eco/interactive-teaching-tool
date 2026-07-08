@@ -21,6 +21,27 @@
       "expected_output": "一个自包含的HTML文件，包含：(1)两个波各自的振幅、频率、相位差控件；(2)实时动画显示波1、波2和叠加波的传播；(3)特殊情况的标注（同相叠加、反相叠加、拍频）；(4)物理知识来源标注；(5)Teaching Mode从简单到复杂引导",
       "check_keywords": ["sliderA1", "sliderF1", "sliderPhase", "requestAnimationFrame", "canvasSuper", "相长", "相消", "拍", "已验证", "teachingSteps"],
       "files": []
+    },
+    {
+      "id": 4,
+      "prompt": "做一个简谐运动交互教学工具，学生可以调整振幅A、角频率omega和初相位phi，观察位移-时间曲线和相空间轨迹。参数较多，确保操作面板不会挤到右边很窄。",
+      "expected_output": "一个自包含的HTML文件，排版美观：(1)使用minmax()的CSS Grid而非固定宽度；(2)900px断点切换为上下布局；(3)LayoutFix运行时自检脚本；(4)所有面板共享一致的border-radius/padding/shadow；(5)controls有max-height和overflow-y:auto",
+      "check_keywords": ["minmax", "max-width: 900px", "LayoutFix", "min-width: 0", "overflow-y: auto", "max-height: 70vh"],
+      "files": []
+    },
+    {
+      "id": 5,
+      "prompt": "做一个生态竞争排斥原理教学工具，两个物种竞争同一资源，学生可以调整每个物种的内禀增长率r1/r2、容纳量K1/K2和竞争系数alpha/beta。6个参数，控件很多，必须确保排版不会被挤压。",
+      "expected_output": "一个自包含的HTML文件，排版健壮：(1)Grid用minmax()保护列宽；(2)controls面板有scrollbar和max-height；(3)canvas有max-width:100%防溢出；(4)LayoutFix自检脚本；(5)三断点响应式(900px/500px)",
+      "check_keywords": ["minmax", "LayoutFix", "overflow-y: auto", "max-width: 100%", "max-height: 70vh", "900px"],
+      "files": []
+    },
+    {
+      "id": 6,
+      "prompt": "做一个热力学第二定律熵增演示，学生可以调整初始温度、热容和可逆/不可逆过程参数，观察熵变曲线。要求动画模块和操作模块对齐一致，不要一个居中一个左对齐。",
+      "expected_output": "一个自包含的HTML文件，对齐一致：(1)所有面板共享相同的border-radius/padding/shadow；(2)visualization用flex center居中canvas，controls用flex column左对齐表单（这是正确的差异化对齐）；(3)面板间无对齐偏差；(4)LayoutFix检测对齐问题",
+      "check_keywords": ["minmax", "LayoutFix", "border-radius: var(--radius)", "padding: 16px", "box-shadow: var(--shadow)", "flex-direction: column"],
+      "files": []
     }
   ]
 }

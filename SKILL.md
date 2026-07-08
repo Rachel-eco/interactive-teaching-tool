@@ -1,6 +1,6 @@
 ---
 name: interactive-teaching-tool
-version: 1.0.0
+version: 1.0.1
 author: Rachel_eco
 license: MIT
 description: Build HTML interactive teaching tools for college courses. Creates self-contained HTML files with parameter-adjustable virtual simulations, animations, and dynamic visualizations suitable for both classroom projection and student self-study. Includes built-in knowledge verification against textbooks and research, with source annotations displayed in the tool. Use this skill whenever a teacher or instructor asks to create an interactive demo, simulation, visualization, teaching aid, teaching widget, classroom tool, classroom demo, virtual experiment, virtual lab, online experiment, student experiment, interactive diagram, applet, or educational widget — even if they don't explicitly say "interactive" or "teaching tool." Also trigger when the request involves making a concept "visual," "clickable," "adjustable," "hands-on," "playable," "explorable," or "what-if" for students, or when the request mentions 备课, 课件, 仿真, 模拟, 互动, 演示, 虚拟实验, 交互演示, 交互式, 教学动画, 教学工具, 教学辅助, 辅助教学, 教学软件, 课堂演示, 可视化, 可调参数, 参数化, or 在线实验.
@@ -105,7 +105,7 @@ Default to Canvas 2D unless the topic clearly needs 3D or precise geometry.
 
 **3c. Layout**
 
-Use this standard layout (read `references/layout-guide.md` for details):
+Use this standard layout (read `references/layout-guide.md` for CSS details and `references/layout-auto-fix.md` for runtime self-healing):
 
 ```
 +--------------------------------------------------+
@@ -125,6 +125,15 @@ Use this standard layout (read `references/layout-guide.md` for details):
 |                                      +-----------+ |
 +--------------------------------------------------+
 ```
+
+**Layout alignment rules (prevent the "controls squeezed right" problem):**
+
+1. **Grid columns must use `minmax()`** — never bare fixed widths like `280px`. Use `minmax(200px, 280px)` so the controls column can shrink gracefully.
+2. **Visualization area must have `min-width: 0`** — this allows the grid item to shrink below its content size, preventing overflow.
+3. **All panels share identical border-radius, padding, and shadow** — visual consistency across the layout.
+4. **Canvas must have `max-width: 100%`** — prevents the canvas from pushing the container wider than the viewport.
+5. **Medium breakpoint at 900px** — between 768-900px, switch to a stacked (single-column) layout. The old 768px breakpoint was too late; controls were already squeezed at ~850px.
+6. **Controls panel: `max-height: 70vh` + `overflow-y: auto`** — ensures bottom controls remain accessible even on short viewports.
 
 **3d. Teaching Mode walkthrough**
 
@@ -165,7 +174,14 @@ Now write the self-contained HTML file. Follow these conventions:
 - Default to a light, high-contrast theme suitable for projectors
 - Use `rem` units for scalability
 - Include a `@media (prefers-reduced-motion: reduce)` block that disables animations
-- Responsive: at widths < 768px, stack the layout vertically (controls below visualization)
+- **Grid columns use `minmax()`** — e.g., `grid-template-columns: minmax(320px, 1fr) minmax(200px, 280px)` — never bare fixed widths
+- **Three responsive breakpoints:**
+  - `≤ 900px`: Stack vertically (single column) — controls below visualization
+  - `≤ 500px`: Compact mobile — smaller fonts, tighter padding
+  - `> 900px`: Side-by-side layout (two columns)
+- **All grid items must have `min-width: 0`** — prevents content from overflowing the grid cell
+- **Canvas: `max-width: 100%; height: auto;`** — prevents canvas from pushing container wider
+- **Controls panel: `max-height: 70vh; overflow-y: auto;`** — ensures scroll when controls exceed viewport
 
 **4c. JavaScript conventions**
 
@@ -191,6 +207,7 @@ Every tool MUST include:
    ```
 6. **Knowledge caveats**: If any claim was simplified-for-pedagogy, display a clearly marked note (e.g., "Note: Air resistance is neglected in this model. See [2] for the full treatment.")
 7. **Accessibility**: All controls have `aria-label`, visualization has a text description for screen readers, keyboard navigation works
+8. **Layout auto-fix script**: Embed the `LayoutFix` runtime checker (from `references/layout-auto-fix.md`) that detects and auto-corrects layout problems on load and resize — controls squeezed too narrow, visualization compressed, horizontal overflow, misaligned panels
 
 **4e. Teaching Mode implementation**
 
@@ -226,6 +243,13 @@ Before delivering, verify:
 - [ ] **Numerical stability**: Test with extreme parameter values (e.g., r=2.0 in population dynamics, very small/large rate constants). Ensure no NaN, Infinity, or visual glitches.
 - [ ] **Boundary parameters**: Verify behavior at slider min/max values — no clipping artifacts, overflow, or division-by-zero errors.
 - [ ] **Animation cleanup**: Ensure `cancelAnimationFrame` is called on pause/reset to prevent orphaned animation loops.
+- [ ] **Layout: Grid uses `minmax()`** — no bare fixed-width columns like `280px` in `grid-template-columns`
+- [ ] **Layout: Medium breakpoint (900px)** — stacked layout kicks in before controls get squeezed
+- [ ] **Layout: No horizontal scrollbar** — test at widths 320px, 500px, 768px, 900px, 1024px, 1200px, 1440px
+- [ ] **Layout: Panel alignment consistent** — all panels share same border-radius, padding, shadow; no mixed center/left alignment
+- [ ] **Layout: Controls scrollable** — `max-height: 70vh` + `overflow-y: auto` on controls panel
+- [ ] **Layout: LayoutFix script runs** — check browser console for `[LayoutFix]` messages; no critical issues should remain
+- [ ] **Layout: Canvas not overflowing** — `max-width: 100%` on canvas, `min-width: 0` on grid items
 
 ### Step 6: Deliver
 
@@ -326,3 +350,15 @@ When building teaching tools, watch for these frequent issues:
 | Wrong textbook edition | Page numbers don't match | Always record edition number in source record |
 | Simplification not documented | Students think the model is exact | Add a `.caveat` note explaining what was simplified |
 | Missing Chinese sources | Chinese students can't verify claims | Cross-reference with Chinese textbooks (see knowledge-verification.md) |
+
+### Layout & Alignment
+
+| Pitfall | Symptom | Fix |
+|---------|---------|-----|
+| Fixed-width controls column | Controls squeezed to narrow strip on medium screens | Use `minmax(200px, 280px)` instead of bare `280px` in grid-template-columns |
+| No medium breakpoint | Layout breaks between 768-1024px (controls overlap or compress visualization) | Add `@media (max-width: 900px)` breakpoint that switches to stacked layout |
+| Mixed alignment | Visualization centered but controls left-aligned, looks disjointed | All panels use `stretch` grid alignment (default); center only canvas within visualization via flex |
+| Canvas overflow | Horizontal scrollbar appears | Add `max-width: 100%` on canvas, `min-width: 0` on grid items, `overflow-wrap: break-word` |
+| Controls extend below viewport | Bottom buttons (Play/Reset) hidden, no scroll | Add `max-height: 70vh; overflow-y: auto` on controls panel |
+| No runtime layout check | Layout issues only visible at specific viewport widths | Embed LayoutFix script (see layout-auto-fix.md) — auto-detects and corrects on load + resize |
+| Grid item content overflow | Long text or equations push panel wider than grid cell | Add `min-width: 0` on all grid items; use `overflow-wrap: break-word` |

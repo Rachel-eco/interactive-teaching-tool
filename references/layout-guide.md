@@ -2,7 +2,7 @@
 
 Standard layout patterns for interactive teaching tools.
 
-## Default Layout (Desktop)
+## Default Layout (Desktop, > 900px)
 
 ```
 +----------------------------------------------------------+
@@ -12,12 +12,12 @@ Standard layout patterns for interactive teaching tools.
 |  |                                    |  |               | |
 |  |   (canvas / svg / 3d viewport)    |  | Parameter 1   | |
 |  |                                    |  | [====o====]   | |
-|  |   Min width: 500px                |  |               | |
+|  |   Min width: 320px (via minmax)   |  |               | |
 |  |   Aspect ratio: 4:3 or 16:9       |  | Parameter 2   | |
 |  |                                    |  | [====o====]   | |
 |  |                                    |  |               | |
 |  +------------------------------------+  | [Play] [Reset]|
-|                                            |               |
+|                                            |  max-h: 70vh |
 |  +---Explanation Panel---------------+    +---------------+ |
 |  |                                    |                     |
 |  | Dynamic text that updates based    |    +--References---+ |
@@ -26,43 +26,67 @@ Standard layout patterns for interactive teaching tools.
 |  +------------------------------------+    | [3] Source... | |
 |                                              +--------------+ |
 +----------------------------------------------------------+
+  Grid: minmax(320px, 1fr)  minmax(200px, 280px)
 ```
 
-## Responsive Layout (Mobile, < 768px)
+## Stacked Layout (Tablet, <= 900px)
 
-Stack vertically: visualization on top, controls below, explanation below that.
+At 900px and below, controls stack below the visualization — no more squeezing:
 
 ```
-+---------------------------+
-|  [Title]                  |
-|  [Teaching] [Exploration] |
-+---------------------------+
-|  +--Visualization--------+|
-|  |                        ||
-|  |  (full width)          ||
-|  +------------------------+|
-|  +--Controls-------------+|
-|  | Parameter 1            ||
-|  | [====o====]            ||
-|  | Parameter 2            ||
-|  | [====o====]            ||
-|  | [Play] [Reset]         ||
-|  +------------------------+|
-|  +--Explanation----------+|
-|  | Dynamic text...        ||
-|  +------------------------+|
-|  +--References-----------+|
-|  | [1] Source...          ||
-|  +------------------------+|
-+---------------------------+
++------------------------------------------+
+|  [Topic Title]    [Teaching] [Exploration] |
++------------------------------------------+
+|  +--Visualization (full width)----------+ |
+|  |                                        | |
+|  |  Min height: 300px                     | |
+|  +----------------------------------------+ |
+|  +--Controls (full width)----------------+ |
+|  | Parameter 1  [====o====]              | |
+|  | Parameter 2  [====o====]              | |
+|  | [Play] [Reset]                         | |
+|  +----------------------------------------+ |
+|  +--Explanation--------------------------+ |
+|  | Dynamic text...                        | |
+|  +----------------------------------------+ |
+|  +--References---------------------------+ |
+|  | [1] Source...                          | |
+|  +----------------------------------------+ |
++------------------------------------------+
+```
+
+## Compact Mobile (<= 500px)
+
+Tighter spacing and smaller fonts for phone screens:
+
+```
++-------------------------+
+|  [Title]                |
+|  [Teach] [Explore]      |
++-------------------------+
+|  +--Viz (full width)--+ |
+|  |  min-h: 240px       | |
+|  +---------------------+ |
+|  +--Controls-----------+ |
+|  | Param 1 [==o==]     | |
+|  | [Play] [Reset]      | |
+|  +---------------------+ |
+|  +--Explanation--------+ |
+|  +--References---------+ |
++-------------------------+
 ```
 
 ## CSS Grid Implementation
 
+### Key Principle: Never Use Bare Fixed-Width Columns
+
+The most common layout failure is `grid-template-columns: 1fr 280px` — on medium-width screens (768-1024px), the fixed 280px controls column squeezes the visualization to an unusable narrow strip. Always use `minmax()` instead.
+
 ```css
 .app-container {
   display: grid;
-  grid-template-columns: 1fr 280px;
+  /* CORRECT: minmax protects both columns */
+  grid-template-columns: minmax(320px, 1fr) minmax(200px, 280px);
   grid-template-rows: auto 1fr auto;
   gap: 16px;
   padding: 16px;
@@ -75,19 +99,109 @@ Stack vertically: visualization on top, controls below, explanation below that.
 .controls { grid-column: 2; grid-row: 2; }
 .explanation { grid-column: 1; grid-row: 3; }
 .references { grid-column: 2; grid-row: 3; }
+```
 
-@media (max-width: 768px) {
+### Three Responsive Breakpoints
+
+The old single 768px breakpoint was too late — controls were already squeezed at ~850px. Use three breakpoints:
+
+```css
+/* Medium screens: stack before controls get squeezed */
+@media (max-width: 900px) {
   .app-container {
     grid-template-columns: 1fr;
     grid-template-rows: auto auto auto auto auto;
   }
   .header { grid-column: 1; grid-row: 1; }
-  .visualization { grid-column: 1; grid-row: 2; }
-  .controls { grid-column: 1; grid-row: 3; }
+  .visualization { grid-column: 1; grid-row: 2; min-height: 300px; }
+  .controls { grid-column: 1; grid-row: 3; max-height: none; }
   .explanation { grid-column: 1; grid-row: 4; }
   .references { grid-column: 1; grid-row: 5; }
 }
+
+/* Small mobile: compact spacing */
+@media (max-width: 500px) {
+  .app-container { gap: 10px; padding: 10px; }
+  body { font-size: 14px; }
+  .visualization { min-height: 240px; }
+}
 ```
+
+### Alignment Consistency Rules
+
+The "controls left-aligned but visualization centered" problem occurs when panels use different alignment strategies. Follow these rules:
+
+1. **Grid cell alignment**: All panels use `stretch` (the CSS Grid default) — this ensures panels fill their grid cell uniformly
+2. **Visualization**: Uses `display: flex; align-items: center; justify-content: center;` to center the canvas *within* its cell — this is correct and expected
+3. **Controls**: Uses `display: flex; flex-direction: column;` — content is left-aligned (natural for form elements). Do NOT center-align controls content.
+4. **Explanation/References**: Default block flow — left-aligned text (natural for reading)
+5. **All panels share identical**: `border-radius`, `padding`, `box-shadow`, `border` — this creates visual consistency even though internal alignment differs
+
+```css
+/* Shared panel base styles */
+.visualization, .controls, .explanation, .references {
+  background: var(--panel-bg);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  padding: 16px;
+  min-width: 0;           /* Allow grid items to shrink below content size */
+  overflow-wrap: break-word;
+}
+
+/* Visualization: center canvas within cell */
+.visualization {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 400px;
+  position: relative;
+}
+
+/* Controls: left-aligned form layout */
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: 70vh;       /* Scroll safety */
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+.controls::-webkit-scrollbar { width: 6px; }
+.controls::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+```
+
+### Overflow Prevention
+
+```css
+/* Canvas must not push container wider */
+.visualization canvas {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* Prevent any panel from overflowing the grid */
+.visualization, .controls, .explanation, .references {
+  min-width: 0;           /* Critical: allows grid items to shrink */
+  overflow-wrap: break-word;
+}
+
+/* Body-level overflow guard */
+body {
+  overflow-x: hidden;     /* Prevent horizontal scrollbar from layout issues */
+}
+```
+
+### Runtime Self-Healing
+
+Even with the best CSS, layout issues can occur at untested viewport widths. Embed the `LayoutFix` script (see `references/layout-auto-fix.md`) which:
+- Runs on page load and on window resize (debounced)
+- Detects: visualization too narrow, controls too wide, horizontal overflow, controls extending below viewport
+- Auto-corrects: switches to stacked layout, narrows controls column, adds scroll, contains overflow
+- Logs fixes to browser console via `[LayoutFix]` prefix
 
 ## Color Palette
 

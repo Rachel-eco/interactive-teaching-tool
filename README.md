@@ -1,5 +1,7 @@
 # Interactive Teaching Tool
 
+> **Version 1.0.1** — Layout auto-fix & responsive improvements
+
 Build HTML interactive teaching tools for college courses — self-contained HTML files with parameter-adjustable virtual simulations, animations, and dynamic visualizations.
 
 ## ✨ Features
@@ -36,7 +38,8 @@ interactive-teaching-tool/
 │   └── evals.json                    # Quality evaluation cases
 ├── references/
 │   ├── knowledge-verification.md     # Verification protocol & source records
-│   ├── layout-guide.md               # UI layout standards
+│   ├── layout-auto-fix.md            # Runtime layout self-check & auto-fix script
+│   ├── layout-guide.md               # UI layout standards & responsive rules
 │   └── simulation-patterns.md        # Common simulation code patterns
 └── templates/
     └── base-template.html            # Base HTML template
